@@ -2,7 +2,14 @@
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
-    "includes": ["**", "!data", "!**/*.md", "!migrations", "!src/db/contract.json", "!src/db/contract.d.ts"]
+    "includes": [
+      "**",
+      "!data",
+      "!**/*.md",
+      "!migrations",
+      "!src/db/contract.json",
+      "!src/db/contract.d.ts"
+    ]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 100 },
   "javascript": { "formatter": { "quoteStyle": "single" } },
