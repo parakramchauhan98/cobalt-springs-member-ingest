@@ -1,3 +1,116 @@
-# cobalt-springs-member-ingest
+# Cobalt Springs member ingest
 
-Ingests paginated member exports and merges them into golden member records. All data is synthetic.
+Loads paged member exports and a claims file, merges duplicate records into one golden record per person, and serves each care manager a ranked call list.
+
+**Live URL:** _added after deployment_
+
+From the supplied files: **115 rows → 112 people → 94 callable** (12 opted out, 3 deceased, 3 with every gap closed by a claim).
+
+```
+files → check pages → raw records → merge → policies → ranked lists → publish → API
+        (refuse gaps)  (immutable)                      (one transaction)
+```
+
+## Run it
+
+You need Node 22.24 or later and Postgres 16.
+
+```bash
+cp .env.example .env    # set DATABASE_URL and two different keys
+npm ci
+npm run release         # migrate, create the tenant and keys, load data/orchard
+npm start
+```
+
+`npm run release` is safe to repeat. Tests need an empty database, set with `TEST_DATABASE_URL`:
+
+```bash
+npm run check           # lint, types, tests
+```
+
+With Docker, run `docker build -t member-ingest .`, then start it with the same variables. `railway.json` runs the release step before each deployment and waits for `/readyz`.
+
+## API
+
+Send `Authorization: Bearer <key>`. The key decides the tenant. Admin routes need the admin key.
+
+| Route | Purpose |
+|---|---|
+| `GET /v1/care-managers` | Care managers and how many members each can call |
+| `GET /v1/care-managers/{key or name}/priority-list?limit=20&afterRank=0` | The ranked call list, with reasons and freshness |
+| `GET /v1/members?careManager=ito-m&callable=true` | Search |
+| `POST /v1/members/search` `{"careManager", "lastName", "callable", "limit", "cursor"}` | Search that includes a name |
+| `POST /v1/members/lookup` `{"mbrId"}` | Look up by vendor ID |
+| `GET /v1/members/{goldenId}` | Look up by golden ID |
+| `POST /v1/admin/ingest-runs` | Load an export. With no body, reloads the bundled files |
+| `GET /v1/admin/status`, `GET /v1/admin/merge-reviews` | Runs, counts, rejects, possible duplicates |
+| `GET /admin` | Status page. In a browser, enter the admin key as the password |
+| `GET /healthz`, `GET /readyz` | Process is up; database is ready. No key needed |
+
+Vendor IDs and names are accepted only in request bodies, because URLs end up in logs and browser history.
+
+## How it decides
+
+Each rule is one file in [`src/domain/policies`](src/domain/policies), with its tests beside it.
+
+- **Same person:** same last name, birth year and phone, and first names that match or are known nicknames, and no conflict in sex. Otherwise the records stay apart and go to review.
+- **Which value wins:** the newest event time, never the last to arrive. On a tie, every open gap is kept.
+- **Who may be called:** nobody who is deceased or opted out in any record. There is no override.
+- **Open gaps:** a claim for the same person and measure closes a gap if its service date is after the snapshot.
+- **Order:** risk tier, then number of open gaps, then longest since contact.
+
+## Assumptions
+
+| Proceeded with | Because | Would confirm with |
+|---|---|---|
+| Event time is the snapshot date, then the last contact time | The export has no event-time field | Daniel |
+| Risk tier 4 is the highest | The field dictionary doesn't say | Daniel |
+| A missing phone is never matched on; a shared one is flagged | Nobody knows how common they are | Daniel |
+| Someone missing from a newer export stays on the list, flagged | A missed gap costs more than an extra call | Daniel |
+| A record can opt back in only by saying so in a newer export | It is an explicit answer, not missing data | Nadia |
+| If a possible duplicate is opted out or deceased, both are held | We might be calling the person who opted out | Nadia |
+| The vendor's gap status is right, apart from newer claims | It knows screening history that we don't | Daniel |
+
+## Data issues found
+
+| Issue | Count | Handling |
+|---|---|---|
+| Same person under two IDs, with nicknames (one is Lola for Dolores) | 3 pairs | Merged |
+| Merged records that disagree on care manager | 2 pairs | Lowest ID wins, flagged |
+| No event-time, source or tenant field | all rows | See assumptions; source and tenant are set at ingest |
+| Do-not-contact, but `phone: true` | 6 rows | Do-not-contact wins |
+| Deceased, with open gaps | 3 | Excluded |
+| Phone shared by several rows | 33 numbers | Flagged, not used alone to match |
+| Last call reached a wrong number | 14 rows | Flagged to check the number first |
+| BCS-E gap for someone turning 75 or older this year | 18, 6 recorded as male | Flagged, not dropped |
+| Claims that aren't for either measure | 4 of 8 | Stored, close nothing |
+| 6 care managers, where the scenario says 22 | - | Noted |
+
+## What I cut
+
+- **A nightly scheduler.** Each deployment loads the bundled files. In production, a scheduled job would run `npm run ingest` with fresh ones. Until then, the list is marked stale 26 hours after the last run.
+- **Fetching from the vendor API.** The brief supplies files. Paging checks are already in place for a fetcher.
+- **A screen for resolving merge reviews.** They are listed, not actioned.
+- **User accounts and a stored access audit.** There is one key per role, and requests are logged by tenant and role.
+
+## Scaling to 5M records per tenant
+
+Today one transaction rebuilds a tenant from its raw records in memory. That is simple and correct at this size, but not at 5M.
+
+**Queue.** The fetcher writes each page to object storage and queues a message holding its location, never PHI. Workers validate pages and write raw records. The existing unique key makes repeated delivery harmless, so at-least-once delivery is enough.
+
+**Incremental merge.** Store the match key and index it. Each new record marks its key as changed, and workers rebuild only those people. Messages are partitioned by tenant and match key, so one person is never merged by two workers.
+
+**Backpressure.** The queue is bounded. When its depth or the database's write latency passes a limit, the fetcher slows down, which also respects the vendor's 5 requests per second. Each tenant has a concurrency cap, so one large load cannot starve the others. A message that keeps failing goes to a dead-letter queue and raises an alert.
+
+**Publishing.** Lists are already stored per run. Workers build the new run in batches, check its counts, then move one pointer. Readers never see a partial list, and there is no work left at 08:30.
+
+**Storage.** Partition raw records by tenant and month, archive old partitions, and add a read replica.
+
+**What Postgres gives up.** Writes go to a single primary, so ingest eventually meets a ceiling that a distributed store would not have. Large rebuilds leave dead rows for vacuum to clean. Fuzzy name search and analytics over history would also suit other systems better. In return we keep transactions and unique constraints, which is what makes merging safe. I would move only when measurements showed the primary was the limit.
+
+## How AI was used
+
+_Finalised at the end of the build._
+
+More detail: [decisions](docs/DECISIONS.md) · [plan](docs/PLAN.md) · [standards](docs/STANDARDS.md)

@@ -39,6 +39,9 @@ It feeds the README's assumptions, data issues, cuts and AI-usage note.
 | B10 | One file per business policy, returning a reason | The Engineer asked for modular code and clear policies | Engineer | accepted |
 | B11 | Store the ranked call list as a table built by the overnight run, not a view. A run becomes visible only when it is published | No sorting or merging at 08:30; the last good list stays up if a run fails | Engineer (precompute), AI (table, publish step) | accepted |
 | B12 | Every index starts with `tenantId` and serves a named query | Fast reads without slowing ingest with unused indexes | Engineer | accepted |
+| B13 | A possible duplicate is held only if its counterpart is opted out or deceased; otherwise both stay callable, flagged | The plan held every pair, but that would drop real twins from the list and miss their gaps | AI | proposed |
+| B14 | A tie on event time is broken by the lowest vendor ID | Any fixed rule works, as long as arrival order cannot change it | AI | proposed |
+| B15 | Separate read and admin keys | The quality agent should not be able to load data | AI | proposed |
 
 ### Call list check (B11)
 
