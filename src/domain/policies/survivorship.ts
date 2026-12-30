@@ -8,8 +8,9 @@ import type { Flag, GoldenPerson, MemberRecord } from '../types.ts';
  * - A missing value never replaces a known one.
  * - Safety beats recency: any opt-out, any contact restriction and any date of
  *   death survive, whichever record they came from.
- * - On an exact tie, every open gap is kept (a missed gap costs more than an
- *   extra call) and other fields come from the lowest vendor ID.
+ * - Every gap reported in the newest snapshot is kept, because a missed gap costs
+ *   more than an extra call. On an exact tie, other fields come from the lowest
+ *   vendor ID.
  */
 
 export type Survivor = Omit<GoldenPerson, 'exclusion' | 'provenance'> & {
@@ -37,11 +38,42 @@ export function newestFirst(a: MemberRecord, b: MemberRecord): number {
   );
 }
 
+/** One person from the current record of each of their vendor IDs. */
 export function survive(records: readonly MemberRecord[]): Survivor {
   const ordered = [...records].sort(newestFirst);
+  const { values, fieldFrom, gapsDiffer } = resolve(ordered);
+  const flags: Flag[] = [];
+  if (fieldFrom.careManager) flags.push('care_manager_conflict');
+  if (gapsDiffer) flags.push('gaps_conflict');
+  const { mbrId: _mbrId, observedOn, ...person } = values;
+  return {
+    ...person,
+    ...strictestContact(ordered),
+    mbrIds: ordered.map((r) => r.mbrId).sort(),
+    gapsAsOf: observedOn,
+    flags,
+    fieldFrom,
+  };
+}
+
+/**
+ * The current record for each vendor ID, from every version received. Contact
+ * preferences come from the newest version only, so a member can opt back in by
+ * saying so (B20). If versions of the same age disagree, the strictest wins.
+ */
+export function latestVersions(versions: readonly MemberRecord[]): MemberRecord[] {
+  return [...Map.groupBy(versions, (v) => v.mbrId).values()].map((history) => {
+    const ordered = history.sort((a, b) => newestFirst(a, b) || stableTie(a, b));
+    const newest = ordered[0] as MemberRecord;
+    const sameAge = ordered.filter((v) => sameEventTime(v, newest));
+    return { ...resolve(ordered).values, ...strictestContact(sameAge) };
+  });
+}
+
+/** Applies the rules at the top of this file to records sorted newest first. */
+function resolve(ordered: readonly MemberRecord[]) {
   const newest = ordered[0];
-  if (!newest) throw new Error('survive() needs at least one record');
-  const tied = ordered.filter((r) => sameEventTime(r, newest));
+  if (!newest) throw new Error('resolve() needs at least one record');
 
   const chosen: Partial<Record<string, unknown>> = {};
   const fieldFrom: Record<string, string> = {};
@@ -52,45 +84,32 @@ export function survive(records: readonly MemberRecord[]): Survivor {
       fieldFrom[field] = source.mbrId;
     }
   }
-
   // The date and outcome describe one call, so take both from the latest call.
   const lastContact = ordered.reduce((latest, r) =>
     (r.lastContactAt ?? '') > (latest.lastContactAt ?? '') ? r : latest,
   );
+  // Gaps are dated by the snapshot, so a later phone call does not outrank them.
+  const sameSnapshot = ordered.filter((r) => r.observedOn === newest.observedOn);
 
-  const flags: Flag[] = [];
-  if (fieldFrom.careManager) flags.push('care_manager_conflict');
-  if (new Set(tied.map((r) => [...r.openGaps].sort().join())).size > 1) flags.push('gaps_conflict');
-
-  return {
+  const values: MemberRecord = {
+    ...newest,
     ...(chosen as Pick<MemberRecord, (typeof NEWEST_WINS)[number]>),
+    openGaps: [...new Set(sameSnapshot.flatMap((r) => r.openGaps))].sort(),
     lastContactAt: lastContact.lastContactAt,
     lastContactOutcome: lastContact.lastContactOutcome,
-    mbrIds: ordered.map((r) => r.mbrId).sort(),
-    openGaps: [...new Set(tied.flatMap((r) => r.openGaps))].sort(),
-    gapsAsOf: newest.observedOn,
-    doNotContact: ordered.some((r) => r.doNotContact),
-    phonePermitted: ordered.every((r) => r.phonePermitted),
-    smsPermitted: ordered.every((r) => r.smsPermitted),
+    // Blank in a newer record is missing data, not a correction.
     deceasedDate: ordered.find((r) => r.deceasedDate !== null)?.deceasedDate ?? null,
-    flags,
-    fieldFrom,
   };
+  const gapLists = new Set(sameSnapshot.map((r) => [...r.openGaps].sort().join()));
+  return { values, fieldFrom, gapsDiffer: gapLists.size > 1 };
 }
 
-/**
- * The newest version of each vendor record. A blank date of death in a newer
- * version is missing data, not a correction, so an earlier date is carried over.
- */
-export function latestVersions(versions: readonly MemberRecord[]): MemberRecord[] {
-  return [...Map.groupBy(versions, (v) => v.mbrId).values()].map((history) => {
-    const ordered = history.sort((a, b) => newestFirst(a, b) || stableTie(a, b));
-    const latest = ordered[0] as MemberRecord;
-    const deceasedDate = ordered.find((v) => v.deceasedDate !== null)?.deceasedDate ?? null;
-    // Two versions with the same event time contradict each other: keep the opt-out.
-    const doNotContact = ordered.some((v) => sameEventTime(v, latest) && v.doNotContact);
-    return { ...latest, deceasedDate, doNotContact };
-  });
+function strictestContact(records: readonly MemberRecord[]) {
+  return {
+    doNotContact: records.some((r) => r.doNotContact),
+    phonePermitted: records.every((r) => r.phonePermitted),
+    smsPermitted: records.every((r) => r.smsPermitted),
+  };
 }
 
 function sameEventTime(a: MemberRecord, b: MemberRecord): boolean {

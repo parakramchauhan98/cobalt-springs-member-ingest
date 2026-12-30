@@ -63,6 +63,22 @@ describe('survivorship', () => {
     }
   });
 
+  it('uses the last contact time to order records from the same snapshot', () => {
+    const records = [
+      member({ mbrId: 'M-1', lastContactAt: '2026-12-01T00:00:00.000Z', careManager: 'Old' }),
+      member({ mbrId: 'M-2', lastContactAt: '2026-12-20T00:00:00.000Z', careManager: 'New' }),
+    ];
+    for (const order of permutations(records)) expect(survive(order).careManager).toBe('New');
+  });
+
+  it('keeps every gap reported in the same snapshot, whoever was called last', () => {
+    const result = survive([
+      member({ mbrId: 'M-1', lastContactAt: '2026-12-20T00:00:00.000Z', openGaps: ['COL-E'] }),
+      member({ mbrId: 'M-2', lastContactAt: null, openGaps: ['BCS-E'] }),
+    ]);
+    expect(result).toMatchObject({ openGaps: ['BCS-E', 'COL-E'], flags: ['gaps_conflict'] });
+  });
+
   it('takes the contact date and outcome from the same call', () => {
     const result = survive([
       { ...older, lastContactAt: '2026-12-10T00:00:00.000Z', lastContactOutcome: 'reached' },
@@ -97,9 +113,34 @@ describe('versions of one vendor record', () => {
   });
 
   it('keeps the opt-out when two versions with the same event time disagree', () => {
-    const versions = [member({ doNotContact: true }), member({ doNotContact: false })];
+    // An earlier field differs too, so text order cannot give the right answer by luck.
+    const versions = [
+      member({ careManager: 'A', doNotContact: true }),
+      member({ careManager: 'Z', doNotContact: false }),
+      member({ careManager: 'M', doNotContact: false }),
+    ];
     for (const order of permutations(versions)) {
       expect(latestVersions(order)[0]?.doNotContact).toBe(true);
     }
+  });
+
+  it('keeps every gap and the strictest preference when a snapshot is sent twice', () => {
+    const versions = [
+      member({ careManager: 'A', phonePermitted: false, openGaps: ['BCS-E', 'COL-E'] }),
+      member({ careManager: 'Z', phonePermitted: true, openGaps: ['COL-E'] }),
+    ];
+    for (const order of permutations(versions)) {
+      expect(latestVersions(order)).toMatchObject([
+        { phonePermitted: false, openGaps: ['BCS-E', 'COL-E'] },
+      ]);
+    }
+  });
+
+  it('does not let a blank in a newer version erase a known phone', () => {
+    const [latest] = latestVersions([
+      member({ observedOn: '2026-12-01' }),
+      member({ observedOn: '2026-12-22', phone: null }),
+    ]);
+    expect(latest?.phone).toBe('(555) 555-0101');
   });
 });

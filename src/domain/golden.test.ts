@@ -37,6 +37,28 @@ describe('golden records', () => {
     expect(people.map((p) => p.exclusion)).toEqual(['awaiting_review', 'opted_out']);
   });
 
+  it('holds a member whose possible duplicate has died', () => {
+    const { people } = buildGoldenRecords(
+      [
+        member({ firstName: 'Mary' }),
+        member({ mbrId: 'M-2', firstName: 'Ann', deceasedDate: '2026-12-01' }),
+      ],
+      [],
+    );
+    expect(people.map((p) => p.exclusion)).toEqual(['awaiting_review', 'deceased']);
+  });
+
+  it('compares a claim with the snapshot that reported that person’s gap', () => {
+    const { people } = buildGoldenRecords(
+      [
+        member({ observedOn: '2026-12-20' }),
+        member({ mbrId: 'M-2', lastName: 'Other', observedOn: '2026-12-26' }),
+      ],
+      [claim({ serviceDate: '2026-12-22' }), claim({ mbrId: 'M-2', serviceDate: '2026-12-22' })],
+    );
+    expect(people.map((p) => p.openGaps)).toEqual([[], ['COL-E']]);
+  });
+
   it('keeps both possible duplicates callable when neither is blocked', () => {
     const { people } = buildGoldenRecords(
       [member({ firstName: 'Mary' }), member({ mbrId: 'M-2', firstName: 'Ann' })],

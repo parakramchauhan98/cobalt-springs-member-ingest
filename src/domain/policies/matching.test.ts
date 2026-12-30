@@ -35,6 +35,16 @@ describe('matching', () => {
     expect(reviews).toEqual([{ mbrIdA: 'M-1', mbrIdB: 'M-2', reason: 'first_name_differs' }]);
   });
 
+  it.each([
+    ['Jonathan', 'Nathan'],
+    ['Margaret', 'Rita'],
+    ['Dolores', 'Lori'],
+    ['William', 'Liam'],
+  ])('keeps %s and %s apart, as each is a name in its own right', (first, second) => {
+    const records = [member({ firstName: first }), member({ mbrId: 'M-2', firstName: second })];
+    expect(clusterRecords(records)).toMatchObject({ people: [{ length: 1 }, { length: 1 }] });
+  });
+
   it('keeps records apart when sex conflicts, even with the same name', () => {
     const { people, reviews } = clusterRecords([
       member({ firstName: 'Pat', sex: 'F' }),

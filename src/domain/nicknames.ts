@@ -1,9 +1,14 @@
 import { nameKey } from './normalise.ts';
 
-/** Formal name, then the short forms people use for it. A short form may appear twice. */
+/**
+ * Formal name, then the short forms people use for it. A short form may appear
+ * twice. Left out are short forms that are common names in their own right, such
+ * as Nathan or Rita: twins can be called Jonathan and Nathan, and a missed merge
+ * costs less than a wrong one.
+ */
 const FORMAL_TO_SHORT: Record<string, string[]> = {
   alejandro: ['alex', 'ale', 'jandro'],
-  alexander: ['alex', 'al', 'sandy', 'xander'],
+  alexander: ['alex', 'al', 'xander'],
   andrew: ['andy', 'drew'],
   anthony: ['tony', 'ant'],
   barbara: ['barb', 'babs'],
@@ -15,24 +20,24 @@ const FORMAL_TO_SHORT: Record<string, string[]> = {
   daniel: ['dan', 'danny'],
   david: ['dave', 'davey'],
   deborah: ['deb', 'debbie'],
-  dolores: ['lola', 'lolita', 'dolly', 'lori'],
+  dolores: ['lola', 'lolita', 'dolly'],
   dorothy: ['dot', 'dottie', 'dolly'],
   edward: ['ed', 'eddie', 'ted', 'ned'],
-  elizabeth: ['liz', 'lizzie', 'beth', 'betty', 'betsy', 'eliza', 'libby', 'ellie'],
+  elizabeth: ['liz', 'lizzie', 'beth', 'betty', 'betsy'],
   esperanza: ['espe', 'pera'],
   francisco: ['paco', 'pancho', 'frank', 'cisco'],
   gloria: ['glo'],
   guadalupe: ['lupe', 'lupita'],
   harold: ['hal', 'harry'],
-  james: ['jim', 'jimmy', 'jamie'],
+  james: ['jim', 'jimmy'],
   jennifer: ['jen', 'jenny'],
   john: ['jack', 'johnny'],
-  jonathan: ['jon', 'jonny', 'nathan'],
+  jonathan: ['jon', 'jonny'],
   joseph: ['joe', 'joey'],
   jose: ['pepe'],
-  katherine: ['kate', 'katie', 'kathy', 'kat', 'kay', 'kitty'],
+  katherine: ['kate', 'katie', 'kathy', 'kat', 'kitty'],
   lucia: ['lucy', 'lu'],
-  margaret: ['maggie', 'meg', 'peggy', 'marge', 'greta', 'rita'],
+  margaret: ['maggie', 'meg', 'peggy', 'marge'],
   matthew: ['matt'],
   michael: ['mike', 'mick', 'mickey'],
   patricia: ['pat', 'patty', 'patti', 'trish', 'tricia'],
@@ -45,7 +50,7 @@ const FORMAL_TO_SHORT: Record<string, string[]> = {
   theodore: ['ted', 'teddy', 'theo'],
   thomas: ['tom', 'tommy'],
   vernon: ['vern'],
-  william: ['bill', 'billy', 'will', 'willie', 'liam'],
+  william: ['bill', 'billy', 'will', 'willie'],
   yolanda: ['yoli', 'yola'],
 };
 
