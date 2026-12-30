@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'31a16005a0e212ce11cb8ba096f62e51f47a4fa95d3cea1ffc1b7445e56e38e5'>;
+  StorageHashBase<'927f0a3c978b8871b71174c73cde711eae8c4c5ca38c580188e8ce06034ff639'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
@@ -415,6 +415,8 @@ export namespace Models {
     id: FieldOutputTypes['public']['Reject']['id'];
     kind: FieldOutputTypes['public']['Reject']['kind'];
     locator: FieldOutputTypes['public']['Reject']['locator'];
+    mbrId: FieldOutputTypes['public']['Reject']['mbrId'];
+    observedOn: FieldOutputTypes['public']['Reject']['observedOn'];
     payload: FieldOutputTypes['public']['Reject']['payload'];
     reason: FieldOutputTypes['public']['Reject']['reason'];
     source: FieldOutputTypes['public']['Reject']['source'];
@@ -1073,6 +1075,18 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly mbrId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly observedOn: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly payload: {
                   readonly dataType: 'pg/jsonb';
                   readonly codecId: 'pg/jsonb@1';
@@ -1100,7 +1114,15 @@ type ContractBase = Omit<
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [
-                { readonly columns: readonly ['tenantId', 'source', 'kind', 'contentHash'] },
+                {
+                  readonly columns: readonly [
+                    'tenantId',
+                    'source',
+                    'kind',
+                    'observedOn',
+                    'contentHash',
+                  ];
+                },
               ];
               indexes: readonly [];
               foreignKeys: readonly [
@@ -1693,6 +1715,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly mbrId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly observedOn: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
               readonly payload: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/jsonb@1' };
@@ -1734,6 +1764,8 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly kind: { readonly column: 'kind' };
                 readonly locator: { readonly column: 'locator' };
+                readonly mbrId: { readonly column: 'mbrId' };
+                readonly observedOn: { readonly column: 'observedOn' };
                 readonly payload: { readonly column: 'payload' };
                 readonly reason: { readonly column: 'reason' };
                 readonly source: { readonly column: 'source' };

@@ -76,13 +76,17 @@ model Reject {
   kind        String
   locator     String
   reason      String
+  // Null when even the vendor ID could not be read.
+  mbrId       String?
+  // Snapshot date of the export that held the row.
+  observedOn  Date?
   contentHash String
   payload     Json(storage: jsonb)
   firstRunId  Uuid
   createdAt   DateTime             @default(now())
   tenant      Tenant               @relation(fields: [tenantId], references: [id], index: false)
 
-  @@unique([tenantId, source, kind, contentHash])
+  @@unique([tenantId, source, kind, observedOn, contentHash])
   @@map("rejects")
 }
 

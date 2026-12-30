@@ -1,7 +1,7 @@
 import { phoneKey, slug } from './normalise.ts';
 import { exclusionFor } from './policies/contact.ts';
 import { applyClaims } from './policies/gaps.ts';
-import { clusterRecords, type ReviewPair } from './policies/matching.ts';
+import { clusterRecords, everMatched, type ReviewPair } from './policies/matching.ts';
 import { byPriority, priorityReasons } from './policies/priority.ts';
 import { latestVersions, type Survivor, survive } from './policies/survivorship.ts';
 import type { Claim, Flag, GoldenPerson, MemberRecord } from './types.ts';
@@ -15,10 +15,14 @@ export type GoldenResult = {
   unmatchedClaims: number;
 };
 
+/** A row that was refused, for a member we could still identify. */
+export type RefusedUpdate = { mbrId: string; observedOn: string };
+
 /** Applies the policies in order. The same input in any order gives the same output. */
 export function buildGoldenRecords(
   versions: readonly MemberRecord[],
   claims: readonly Claim[],
+  refused: readonly RefusedUpdate[] = [],
 ): GoldenResult {
   const records = latestVersions(versions);
   const latestSnapshot =
@@ -26,10 +30,16 @@ export function buildGoldenRecords(
       .map((r) => r.observedOn)
       .sort()
       .at(-1) ?? '';
-  const { people: clusters, reviews } = clusterRecords(records);
+  const { people: clusters, reviews, tooManyMatches } = clusterRecords(records);
   const survivors = clusters.map(survive);
 
   const personOf = new Map(survivors.flatMap((s, i) => s.mbrIds.map((id) => [id, i] as const)));
+  const inReview = new Set(reviews.map((r) => `${r.mbrIdA}|${r.mbrIdB}`));
+  for (const pair of everMatched(versions)) {
+    const separated = personOf.get(pair.mbrIdA) !== personOf.get(pair.mbrIdB);
+    if (separated && !inReview.has(`${pair.mbrIdA}|${pair.mbrIdB}`)) reviews.push(pair);
+  }
+  const awaitingValidUpdate = refusedSinceLastValid(records, refused);
   const claimsByPerson = Map.groupBy(claims, (c) => personOf.get(c.mbrId));
   const phoneUse = Map.groupBy(survivors, (s) => phoneKey(s.phone));
   const duplicatesOf = possibleDuplicates(reviews, personOf);
@@ -45,6 +55,10 @@ export function buildGoldenRecords(
     if (person.lastContactOutcome === 'wrong_number') flags.push('verify_phone');
     if (person.careManager === null) flags.push('no_care_manager');
     if (duplicates.length > 0) flags.push('possible_duplicate');
+    const updateRefused = person.mbrIds.some((id) => awaitingValidUpdate.has(id));
+    if (updateRefused) flags.push('rejected_update');
+    const unmatchable = person.mbrIds.some((id) => tooManyMatches.has(id));
+    if (unmatchable) flags.push('too_many_matches');
     if (gapsAsOf < latestSnapshot) flags.push('not_in_latest_export');
     if (gaps.needsReview) flags.push('claim_needs_review');
     if (gaps.open.includes('BCS-E')) {
@@ -61,9 +75,10 @@ export function buildGoldenRecords(
       exclusion: exclusionFor({
         ...person,
         openGaps: gaps.open,
-        possibleDuplicateIsBlocked: duplicates.some(
-          (d) => d.doNotContact || d.deceasedDate !== null,
-        ),
+        statusUncertain:
+          updateRefused ||
+          unmatchable ||
+          duplicates.some((d) => d.doNotContact || d.deceasedDate !== null),
       }),
       provenance: {
         sources: person.mbrIds,
@@ -104,6 +119,20 @@ export function buildCallLists<T extends GoldenPerson>(people: readonly T[]): Ra
 
 export function careManagerKey(name: string | null): string {
   return (name && slug(name)) || UNASSIGNED;
+}
+
+/**
+ * A refused row may have said that the member opted out or died, so they are
+ * held until a valid row from a later export arrives.
+ */
+function refusedSinceLastValid(
+  records: readonly MemberRecord[],
+  refused: readonly RefusedUpdate[],
+): Set<string> {
+  const lastValid = new Map(records.map((r) => [r.mbrId, r.observedOn]));
+  return new Set(
+    refused.filter((r) => r.observedOn >= (lastValid.get(r.mbrId) ?? '')).map((r) => r.mbrId),
+  );
 }
 
 function possibleDuplicates(

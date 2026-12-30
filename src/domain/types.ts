@@ -45,6 +45,8 @@ export type Flag =
   | 'gaps_conflict'
   | 'no_care_manager'
   | 'possible_duplicate'
+  | 'rejected_update'
+  | 'too_many_matches'
   | 'not_in_latest_export'
   | 'claim_needs_review'
   | 'bcs_e_over_age'

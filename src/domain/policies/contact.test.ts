@@ -7,7 +7,7 @@ const callable: ContactFacts = {
   phonePermitted: true,
   phone: '(555) 555-0101',
   openGaps: ['COL-E'],
-  possibleDuplicateIsBlocked: false,
+  statusUncertain: false,
 };
 
 describe('contact', () => {
@@ -20,7 +20,7 @@ describe('contact', () => {
     ['opted_out', { doNotContact: true }],
     // The export has rows that say do-not-contact and phone: true. The opt-out wins.
     ['opted_out', { doNotContact: true, phonePermitted: true }],
-    ['awaiting_review', { possibleDuplicateIsBlocked: true }],
+    ['awaiting_review', { statusUncertain: true }],
     ['phone_not_permitted', { phonePermitted: false }],
     ['no_phone', { phone: null }],
     ['no_open_gaps', { openGaps: [] }],

@@ -5,6 +5,7 @@ import {
   failRun,
   loadGoldenIds,
   loadRawRows,
+  loadRefusedUpdates,
   lockTenant,
   publishRun,
   type RunStats,
@@ -14,7 +15,6 @@ import {
   startRun,
 } from '../db/ingest-store.ts';
 import { buildCallLists, buildGoldenRecords } from '../domain/golden.ts';
-import { describeError } from '../platform/logger.ts';
 import { assignGoldenIds } from './identity.ts';
 import {
   checkClaims,
@@ -55,7 +55,7 @@ export async function runIngest(
     return result;
   } catch (error) {
     const failureCode = error instanceof ExportError ? error.code : 'internal_error';
-    log.error({ err: describeError(error), failureCode }, 'ingest failed');
+    log.error({ err: error, failureCode }, 'ingest failed');
     await failRun(db, tenantId, runId, failureCode, now());
     return { status: 'failed', runId, failureCode };
   }
@@ -68,7 +68,7 @@ async function ingestInTransaction(
   input: ExportInput,
   now: () => Date,
 ): Promise<Extract<IngestResult, { status: 'published' }>> {
-  const pages = checkPages(input.memberPages);
+  const pages = checkPages(input.memberPages, now());
   const snapshotDate = pages[0]?.snapshot_date as string;
   const memberRows = split(
     pages.flatMap((page) =>
@@ -84,7 +84,7 @@ async function ingestInTransaction(
   );
 
   await lockTenant(tx, tenantId);
-  const scope = { source: input.source, runId };
+  const scope = { source: input.source, runId, snapshotDate };
   const newMembers = await saveRawRows(
     tx,
     tenantId,
@@ -105,7 +105,7 @@ async function ingestInTransaction(
     (await loadRawRows(tx, tenantId, 'claim')).map((r) => parseClaim(r.payload, '')),
   ).valid.map((r) => r.value);
 
-  const golden = buildGoldenRecords(versions, claims);
+  const golden = buildGoldenRecords(versions, claims, await loadRefusedUpdates(tx, tenantId));
   const people = assignGoldenIds(golden.people, await loadGoldenIds(tx, tenantId), randomUUID);
   const lists = buildCallLists(people);
   await replaceGoldenRecords(tx, tenantId, people, golden.reviews);

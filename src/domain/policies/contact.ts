@@ -12,14 +12,17 @@ export type ContactFacts = Pick<
   GoldenPerson,
   'deceasedDate' | 'doNotContact' | 'phonePermitted' | 'phone' | 'openGaps'
 > & {
-  /** A possible duplicate of this person, not merged, is deceased or opted out. */
-  possibleDuplicateIsBlocked: boolean;
+  /**
+   * We cannot tell whether they opted out or died: an update for them was
+   * refused, or a possible duplicate is itself deceased or opted out.
+   */
+  statusUncertain: boolean;
 };
 
 export function exclusionFor(person: ContactFacts): Exclusion | null {
   if (person.deceasedDate !== null) return 'deceased';
   if (person.doNotContact) return 'opted_out';
-  if (person.possibleDuplicateIsBlocked) return 'awaiting_review';
+  if (person.statusUncertain) return 'awaiting_review';
   if (!person.phonePermitted) return 'phone_not_permitted';
   if (phoneKey(person.phone) === null) return 'no_phone';
   if (person.openGaps.length === 0) return 'no_open_gaps';

@@ -58,6 +58,7 @@ describe('claims', () => {
 });
 
 describe('page checks', () => {
+  const NOW = new Date('2026-12-28T12:00:00Z');
   const page = (n: number, overrides: object = {}) => ({
     snapshot_date: '2026-12-22',
     page: n,
@@ -68,7 +69,7 @@ describe('page checks', () => {
   });
 
   it('puts shuffled and repeated pages in order', () => {
-    const pages = checkPages([page(3), page(1), page(2), page(1)]);
+    const pages = checkPages([page(3), page(1), page(2), page(1)], NOW);
     expect(pages.map((p) => p.page)).toEqual([1, 2, 3]);
   });
 
@@ -78,10 +79,11 @@ describe('page checks', () => {
     ['missing_pages', [page(1), page(3)]],
     ['missing_pages', [page(1), page(2)]],
     ['short_page', [page(1), page(2, { data: ['x'] }), page(3)]],
+    ['future_snapshot', [1, 2, 3].map((n) => page(n, { snapshot_date: '2026-12-30' }))],
     ['mixed_snapshots', [page(1), page(2, { snapshot_date: '2026-12-23' }), page(3)]],
     ['conflicting_pages', [page(1), page(1, { data: ['a', 'b'] }), page(2), page(3)]],
   ])('refuses an export with %s', (code, pages) => {
-    expect(() => checkPages(pages)).toThrow(new ExportError(code as ExportError['code']));
+    expect(() => checkPages(pages, NOW)).toThrow(new ExportError(code as ExportError['code']));
   });
 });
 

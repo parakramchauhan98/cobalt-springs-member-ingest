@@ -83,11 +83,7 @@ export function survive(records: readonly MemberRecord[]): Survivor {
  * version is missing data, not a correction, so an earlier date is carried over.
  */
 export function latestVersions(versions: readonly MemberRecord[]): MemberRecord[] {
-  const byId = new Map<string, MemberRecord[]>();
-  for (const version of versions) {
-    byId.set(version.mbrId, [...(byId.get(version.mbrId) ?? []), version]);
-  }
-  return [...byId.values()].map((history) => {
+  return [...Map.groupBy(versions, (v) => v.mbrId).values()].map((history) => {
     const ordered = history.sort((a, b) => newestFirst(a, b) || stableTie(a, b));
     const latest = ordered[0] as MemberRecord;
     const deceasedDate = ordered.find((v) => v.deceasedDate !== null)?.deceasedDate ?? null;

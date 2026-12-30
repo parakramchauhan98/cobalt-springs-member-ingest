@@ -876,6 +876,20 @@
                   "kind": "scalar"
                 }
               },
+              "mbrId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "observedOn": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
               "payload": {
                 "nullable": false,
                 "type": {
@@ -942,6 +956,12 @@
                 },
                 "locator": {
                   "column": "locator"
+                },
+                "mbrId": {
+                  "column": "mbrId"
+                },
+                "observedOn": {
+                  "column": "observedOn"
                 },
                 "payload": {
                   "column": "payload"
@@ -1800,6 +1820,16 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "mbrId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "observedOn": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
                 "payload": {
                   "codecId": "pg/jsonb@1",
                   "dataType": "pg/jsonb",
@@ -1851,6 +1881,7 @@
                     "tenantId",
                     "source",
                     "kind",
+                    "observedOn",
                     "contentHash"
                   ]
                 }
@@ -1901,7 +1932,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "31a16005a0e212ce11cb8ba096f62e51f47a4fa95d3cea1ffc1b7445e56e38e5"
+    "storageHash": "927f0a3c978b8871b71174c73cde711eae8c4c5ca38c580188e8ce06034ff639"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",

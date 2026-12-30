@@ -1,10 +1,13 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { type Claim, MEASURES, type MemberRecord } from '../domain/types.ts';
+import { isStorableJson } from '../platform/text.ts';
 
-const text = z.string().trim().min(1);
+// Longer than any real value, and short enough for every database index.
+const text = z.string().trim().min(1).max(200);
 const optionalText = z
   .string()
+  .max(200)
   .nullish()
   .transform((v) => v?.trim() || null);
 
@@ -22,11 +25,11 @@ const MemberSchema = z.object({
   first_name: text,
   last_name: text,
   sex: optionalText,
-  birth_year: z.number().int().min(1900),
+  birth_year: z.number().int().min(1900).max(2100),
   preferred_language: optionalText,
   phone: optionalText,
   care_manager: optionalText,
-  risk_tier: z.number().int().nullish(),
+  risk_tier: z.number().int().min(0).max(100).nullish(),
   open_gaps: z.array(z.enum(MEASURES)),
   last_contact_at: z.iso.datetime({ offset: true }).nullish(),
   last_contact_outcome: optionalText,
@@ -58,6 +61,8 @@ export type RejectedRow = {
   reason: string;
   hash: string;
   payload: unknown;
+  /** Read leniently, so a member whose update was refused can be put on hold. */
+  mbrId: string | null;
 };
 export type Row<T> = ValidRow<T> | RejectedRow;
 
@@ -66,6 +71,7 @@ export function parseMember(
   snapshotDate: string,
   locator: string,
 ): Row<MemberRecord> {
+  if (!isStorableJson(payload)) return rejectUnstorable('member', locator, payload);
   const hash = contentHash(payload);
   const result = MemberSchema.safeParse(payload);
   if (!result.success) return reject('member', locator, result.error, hash, payload);
@@ -94,6 +100,7 @@ export function parseMember(
 }
 
 export function parseClaim(payload: unknown, locator: string): Row<Claim> {
+  if (!isStorableJson(payload)) return rejectUnstorable('claim', locator, payload);
   const hash = contentHash(payload);
   const result = ClaimSchema.safeParse(payload);
   if (!result.success) return reject('claim', locator, result.error, hash, payload);
@@ -121,6 +128,7 @@ export type ExportProblem =
   | 'missing_pages'
   | 'conflicting_pages'
   | 'short_page'
+  | 'future_snapshot'
   | 'invalid_claims';
 
 export class ExportError extends Error {
@@ -133,7 +141,7 @@ export class ExportError extends Error {
 }
 
 /** Checks that every page is present and full, and returns them in page order. */
-export function checkPages(rawPages: readonly unknown[]): Page[] {
+export function checkPages(rawPages: readonly unknown[], now: Date): Page[] {
   if (rawPages.length === 0) throw new ExportError('no_pages');
   const byNumber = new Map<number, Page>();
   for (const raw of rawPages) {
@@ -141,13 +149,18 @@ export function checkPages(rawPages: readonly unknown[]): Page[] {
     if (!parsed.success) throw new ExportError('invalid_page');
     const page = parsed.data;
     const seen = byNumber.get(page.page);
-    if (seen && contentHash(seen) !== contentHash(page)) throw new ExportError('conflicting_pages');
+    if (seen && plainHash(seen) !== plainHash(page)) throw new ExportError('conflicting_pages');
     byNumber.set(page.page, page);
   }
   const pages = [...byNumber.values()].sort((a, b) => a.page - b.page);
   const first = pages[0] as Page;
   if (pages.some((p) => p.snapshot_date !== first.snapshot_date)) {
     throw new ExportError('mixed_snapshots');
+  }
+  // A future date would outrank every real export after it, including opt-outs.
+  // One day of slack covers time zones.
+  if (first.snapshot_date > isoDate(now.getTime() + 86_400_000)) {
+    throw new ExportError('future_snapshot');
   }
   const complete =
     pages.every((p, i) => p.page === i + 1 && p.total_pages === first.total_pages) &&
@@ -180,6 +193,15 @@ function canonicalJson(value: unknown): string {
   return JSON.stringify(value) ?? 'null';
 }
 
+/** For values not yet known to be safe to recurse into. Null when nested too deeply to read. */
+function plainHash(value: unknown): string | null {
+  try {
+    return createHash('sha256').update(JSON.stringify(value)).digest('hex');
+  } catch {
+    return null;
+  }
+}
+
 /** The reason names fields and problems only, because rejected values may be PHI. */
 function reject(
   kind: Kind,
@@ -192,5 +214,23 @@ function reject(
     const custom = issue.code === 'custom' ? (issue.params?.reason as string) : issue.code;
     return `${issue.path.filter((p) => typeof p === 'string').join('.') || 'record'}: ${custom}`;
   });
-  return { ok: false, kind, locator, reason: [...new Set(reasons)].join('; '), hash, payload };
+  const reason = [...new Set(reasons)].join('; ');
+  return { ok: false, kind, locator, reason, hash, payload, mbrId: readMbrId(payload) };
+}
+
+/** The payload is left empty, because the database could not hold it. */
+function rejectUnstorable(kind: Kind, locator: string, payload: unknown): RejectedRow {
+  const hash = plainHash(payload) ?? plainHash(locator) ?? '';
+  const reason = 'record: unreadable text or too deeply nested';
+  return { ok: false, kind, locator, reason, hash, payload: {}, mbrId: readMbrId(payload) };
+}
+
+function readMbrId(payload: unknown): string | null {
+  const id = (payload as { mbr_id?: unknown } | null)?.mbr_id;
+  const parsed = text.safeParse(id);
+  return parsed.success && isStorableJson(parsed.data) ? parsed.data : null;
+}
+
+function isoDate(time: number): string {
+  return new Date(time).toISOString().slice(0, 10);
 }

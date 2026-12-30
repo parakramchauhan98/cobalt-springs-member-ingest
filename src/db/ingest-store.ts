@@ -1,5 +1,5 @@
 import { not } from '@prisma/orm-postgres/orm-client';
-import type { RankedPerson } from '../domain/golden.ts';
+import type { RankedPerson, RefusedUpdate } from '../domain/golden.ts';
 import { careManagerKey } from '../domain/golden.ts';
 import { nameKey } from '../domain/normalise.ts';
 import type { ReviewPair } from '../domain/policies/matching.ts';
@@ -79,7 +79,7 @@ export async function saveRawRows(
 export async function saveRejects(
   tx: Tx,
   tenantId: string,
-  scope: { source: string; runId: string },
+  scope: { source: string; runId: string; snapshotDate: string },
   rows: readonly RejectedRow[],
 ): Promise<void> {
   for (const batch of batches(rows)) {
@@ -90,8 +90,10 @@ export async function saveRejects(
         kind: row.kind,
         locator: row.locator,
         reason: row.reason,
+        mbrId: row.mbrId,
+        observedOn: scope.snapshotDate,
         contentHash: row.hash,
-        payload: (row.payload ?? null) as never,
+        payload: row.payload as never,
         firstRunId: scope.runId,
       })),
       { onConflict: 'skip' },
@@ -101,6 +103,15 @@ export async function saveRejects(
 
 export async function loadRawRows(tx: Tx, tenantId: string, kind: 'member' | 'claim') {
   return tx.orm.public.RawRecord.where({ tenantId, kind }).select('payload', 'observedOn').all();
+}
+
+export async function loadRefusedUpdates(tx: Tx, tenantId: string): Promise<RefusedUpdate[]> {
+  const rows = await tx.orm.public.Reject.where({ tenantId, kind: 'member' })
+    .select('mbrId', 'observedOn')
+    .all();
+  return rows.flatMap(({ mbrId, observedOn }) =>
+    mbrId && observedOn ? [{ mbrId, observedOn }] : [],
+  );
 }
 
 export async function loadGoldenIds(tx: Tx, tenantId: string): Promise<Map<string, string>> {

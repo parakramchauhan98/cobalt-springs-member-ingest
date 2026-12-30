@@ -15,9 +15,18 @@ export type Identity = Pick<
   MemberRecord,
   'mbrId' | 'firstName' | 'lastName' | 'birthYear' | 'phone' | 'sex'
 >;
-export type ReviewReason = 'first_name_differs' | 'sex_differs' | 'ambiguous_nickname';
+export type ReviewReason =
+  'first_name_differs' | 'sex_differs' | 'ambiguous_nickname' | 'previously_matched';
 export type ReviewPair = { mbrIdA: string; mbrIdB: string; reason: ReviewReason };
-export type Clusters<T> = { people: T[][]; reviews: ReviewPair[] };
+export type Clusters<T> = {
+  people: T[][];
+  reviews: ReviewPair[];
+  /** IDs in a group too large to be real people. Nothing about them can be trusted. */
+  tooManyMatches: Set<string>;
+};
+
+/** More records than this with one name, birth year and phone is bad data, not a family. */
+const MAX_GROUP = 20;
 
 /** Null means there is too little to match on, so the record is never merged automatically. */
 export function matchKey(record: Identity): string | null {
@@ -33,42 +42,63 @@ export function conflictBetween(a: Identity, b: Identity): ReviewReason | null {
 }
 
 export function clusterRecords<T extends Identity>(records: readonly T[]): Clusters<T> {
-  const people: T[][] = [];
-  const reviews: ReviewPair[] = [];
-  const candidates = new Map<string, T[]>();
+  const result: Clusters<T> = { people: [], reviews: [], tooManyMatches: new Set() };
 
   // Sorting first makes the result independent of arrival order.
-  for (const record of [...records].sort(byMbrId)) {
-    const key = matchKey(record);
-    if (key === null) people.push([record]);
-    else candidates.set(key, [...(candidates.get(key) ?? []), record]);
-  }
-
-  for (const group of candidates.values()) {
-    for (const component of compatibleComponents(group)) {
+  const groups = Map.groupBy([...records].sort(byMbrId), matchKey);
+  for (const [key, group] of groups) {
+    if (key === null || group.length > MAX_GROUP) {
+      for (const record of group) {
+        result.people.push([record]);
+        if (key !== null) result.tooManyMatches.add(record.mbrId);
+      }
+      continue;
+    }
+    const people = compatibleComponents(group).flatMap((component) => {
       // "Pat" fits both Patricia and Patrick. If a chain links people who do not
       // fit each other, there is no safe way to choose, so merge none of them.
       const allAgree = pairs(component).every(([a, b]) => conflictBetween(a, b) === null);
-      if (allAgree) people.push(component);
-      else people.push(...component.map((record) => [record]));
-    }
+      return allAgree ? [component] : component.map((record) => [record]);
+    });
+    result.people.push(...people);
+
     const personOf = new Map(people.flatMap((p, i) => p.map((r) => [r.mbrId, i] as const)));
     for (const [a, b] of pairs(group)) {
       if (personOf.get(a.mbrId) === personOf.get(b.mbrId)) continue;
       const reason = conflictBetween(a, b) ?? 'ambiguous_nickname';
-      reviews.push({ mbrIdA: a.mbrId, mbrIdB: b.mbrId, reason });
+      result.reviews.push({ mbrIdA: a.mbrId, mbrIdB: b.mbrId, reason });
     }
   }
-  return { people, reviews };
+  return result;
+}
+
+/**
+ * IDs that matched at any time, even if a later change of phone or name means
+ * they no longer do. One may carry an opt-out that belongs to the other. This
+ * is worked out from history each time, so it cannot depend on arrival order.
+ */
+export function everMatched(versions: readonly Identity[]): ReviewPair[] {
+  const found = new Map<string, ReviewPair>();
+  for (const [key, group] of Map.groupBy(versions, matchKey)) {
+    if (key === null || group.length < 2) continue;
+    const distinct = new Map(group.map((r) => [`${r.mbrId}|${r.firstName}|${r.sex}`, r]));
+    if (distinct.size > MAX_GROUP) continue;
+    for (const [a, b] of pairs([...distinct.values()].sort(byMbrId))) {
+      if (a.mbrId === b.mbrId || conflictBetween(a, b) !== null) continue;
+      const pair = { mbrIdA: a.mbrId, mbrIdB: b.mbrId, reason: 'previously_matched' as const };
+      found.set(`${a.mbrId}|${b.mbrId}`, pair);
+    }
+  }
+  return [...found.values()];
 }
 
 function compatibleComponents<T extends Identity>(group: T[]): T[][] {
-  const components: T[][] = [];
+  let components: T[][] = [];
   for (const record of group) {
-    const linked = components.filter((c) => c.some((r) => conflictBetween(r, record) === null));
+    const isLinked = (c: T[]) => c.some((r) => conflictBetween(r, record) === null);
+    const linked = components.filter(isLinked);
     const merged = [...linked.flat(), record].sort(byMbrId);
-    components.splice(0, components.length, ...components.filter((c) => !linked.includes(c)));
-    components.push(merged);
+    components = [...components.filter((c) => !linked.includes(c)), merged];
   }
   return components;
 }
