@@ -27,7 +27,7 @@ It feeds the README's assumptions, data issues, cuts and AI-usage note.
 
 | # | Decision | Why | Raised by | Status |
 |---|---|---|---|---|
-| B1 | FastAPI + Postgres | Constraints and transactions give idempotency | AI | proposed |
+| B1 | TypeScript, Prisma ORM 8, Postgres; Fastify for HTTP | Typed schema and managed migrations; the database enforces idempotency. Fastify has structured logging built in | Engineer (Prisma), AI (Fastify) | accepted; Fastify proposed |
 | B2 | Event time = `snapshot_date`, then `last_contact_at` | The export has no event-time field | AI | proposed |
 | B3 | On a tie: keep every open gap, use the strictest contact preference, pick the care manager by a fixed rule and flag it | All three duplicate pairs tie, and page order must not matter | AI | proposed |
 | B4 | Flag shared phones; do not block on them | All three real duplicates share a number with an unrelated person | AI | proposed |
@@ -35,6 +35,19 @@ It feeds the README's assumptions, data issues, cuts and AI-usage note.
 | B6 | Priority: risk tier (4 = highest), then open gaps, then longest since contact | No order is defined anywhere | AI | proposed |
 | B7 | API key per tenant; tenant comes from the key, never the request | Follows K10 | AI | proposed |
 | B8 | A run missing any page does not replace the golden records | An incomplete export must not look like closed gaps | AI | proposed |
+| B9 | Railway for the service, Neon for Postgres 16 | A long-running container with health checks suits an API with a nightly batch | AI (Railway), Engineer (Neon) | proposed |
+| B10 | One file per business policy, returning a reason | The Engineer asked for modular code and clear policies | Engineer | accepted |
+
+### Prisma 8 check (B1)
+
+Prisma 8 ("Prisma Next") became generally available for PostgreSQL in the week before this build, so we tested 8.0.1 in a throwaway project first. On local Postgres 16:
+
+- Loading the same 115 generated rows again added 0.
+- Two ingests at once ran one after the other and added 115 rows in total.
+- A failure partway through left 0 rows behind.
+- A migration was planned and applied, and the types checked.
+
+Its starter schema assumes Postgres 18; ours must declare `+postgres16`. **Fallback:** Prisma 7, which is still supported.
 
 ## Data findings (profiled with a script, 2026-12-22 export)
 
@@ -57,9 +70,11 @@ It feeds the README's assumptions, data issues, cuts and AI-usage note.
 |---|---|---|---|
 | Stage 1 | Suggested questions, drafted the note, raised K4, K5 and K12 | Ran the chat with Daniel | Daniel's replies |
 | Stage 2 | Profiled the files, proposed B1-B8, drafted this log and the plan | Asked for findings first, and for this record | Profiling script |
+| Stage 2 | Compared hosts, tested Prisma 8, wrote STANDARDS.md | Chose Prisma, modular code and explicit policies; suggested Neon | Throwaway test project |
 
 ## Overrides and AI mistakes caught
 
 _Add an entry whenever the Engineer changes a proposal or a test catches a bug in AI-written code._
 
 - Stage 1 note said shared phones go to review. The data showed this would block all three real merges. Replaced by B4.
+- AI proposed Python and FastAPI. The Engineer chose Prisma, which moved the stack to TypeScript.

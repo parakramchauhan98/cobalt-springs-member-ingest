@@ -4,9 +4,9 @@
 
 **Architecture:** immutable raw records → deterministic merge → stored golden records → read API. Each ingest is one transaction per tenant, so readers see the last good result until a run commits. Pure functions hold the merge, gap and priority rules.
 
-**Stack (proposed):** Python 3.13, FastAPI, psycopg 3, Postgres 16, pytest, Docker.
+**Stack:** Node 22, TypeScript, Fastify, Prisma ORM 8, Postgres 16, Zod, Vitest, Biome, Docker.
 
-**Rules behind each task:** [DECISIONS.md](DECISIONS.md)
+**Rules behind each task:** [DECISIONS.md](DECISIONS.md) · **How we write code:** [STANDARDS.md](STANDARDS.md)
 
 ## Constraints from the brief
 
@@ -38,11 +38,11 @@
 
 ## Tasks
 
-- [ ] **1. Foundation.** `app/config.py`, `app/db.py`, `app/schema.sql`, `app/main.py`, `Dockerfile`. `/healthz` needs no database; `/readyz` returns 503 without one. **Done when the deployed URL answers both.**
-- [ ] **2. Ingest.** `app/ingest.py`, `data/`. Tests: same files twice adds 0 rows; shuffled pages give the same result; a bad record is rejected and the rest load; a missing page fails the run and keeps the old data.
-- [ ] **3. Merge.** `app/merge.py`. Tests: 115 rows → 112 people; Lola = Dolores; conflicting first names or sex go to review; opt-out and deceased survive a newer record without them; input order never changes the output.
-- [ ] **4. Gaps and priority.** `app/gaps.py`, `app/priority.py`. Tests: 4 claims close gaps; FLU and AWV do not; a service date of 2026-12-22 does not; a claim under a linked ID does; excluded members never appear; ties sort the same way each time.
-- [ ] **5. API.** `app/api.py`, `app/auth.py`, `app/logs.py`. Lookup, search, care-manager list, admin view. Tests: another tenant's key gets 404; no key gets 401; logs contain no name, phone or `mbr_id`.
+- [ ] **1. Foundation.** `src/platform/`, `src/db/contract.prisma` with its first migration, `src/http/server.ts`, `Dockerfile`, CI workflow. `/healthz` needs no database; `/readyz` returns 503 without one. **Done when the deployed URL answers both.**
+- [ ] **2. Ingest.** `src/ingest/`, `data/`. Tests: same files twice adds 0 rows; shuffled pages give the same result; a bad record is rejected and the rest load; a missing page fails the run and keeps the old data.
+- [ ] **3. Merge.** `src/domain/merge.ts`, `policies/matching.ts`, `policies/survivorship.ts`. Tests: 115 rows → 112 people; Lola = Dolores; conflicting first names or sex go to review; opt-out and deceased survive a newer record without them; input order never changes the output.
+- [ ] **4. Gaps and priority.** `policies/gaps.ts`, `policies/contact.ts`, `policies/priority.ts`. Tests: 4 claims close gaps; FLU and AWV do not; a service date of 2026-12-22 does not; a claim under a linked ID does; excluded members never appear; ties sort the same way each time.
+- [ ] **5. API.** `src/http/routes/`, `src/http/auth.ts`. Lookup, search, care-manager list, admin view. Tests: another tenant's key gets 404; no key gets 401; logs contain no name, phone or `mbr_id`.
 - [ ] **6. README and final checks** on the deployed URL.
 - [ ] **Stretch, in order:** `/metrics`, reject replay, Kubernetes manifest.
 
