@@ -1,0 +1,55 @@
+# Ingest-and-merge service: build plan
+
+**Goal:** a deployed service that ingests the exports idempotently, merges golden records and serves them by API.
+
+**Architecture:** immutable raw records → deterministic merge → stored golden records → read API. Each ingest is one transaction per tenant, so readers see the last good result until a run commits. Pure functions hold the merge, gap and priority rules.
+
+**Stack (proposed):** Python 3.13, FastAPI, psycopg 3, Postgres 16, pytest, Docker.
+
+**Rules behind each task:** [DECISIONS.md](DECISIONS.md)
+
+## Constraints from the brief
+
+- Re-ingesting the same files must not double-count anything.
+- Tenant data stays separate in the data model.
+- Structured logs; no member-identifying data in logs or URLs.
+- Tests on merge, idempotency and priority logic.
+- Public repo pushed in small steps, with a Dockerfile.
+- README scaling note ≤300 words, AI-usage note ≤150 words.
+
+## Database
+
+| Table | Holds | Key point |
+|---|---|---|
+| `tenants` | name, API key hash | every other table carries `tenant_id` |
+| `ingest_runs` | status, counts, timings | feeds the admin view |
+| `raw_records` | untouched payloads | unique on tenant, source, kind, record key, snapshot date, content hash |
+| `rejects` | bad records with a reason | unique per payload, so replays do not add more |
+| `golden_members` | one row per person, open gaps, flags, exclusion reason | primary key `(tenant_id, golden_id)` |
+| `member_links` | `mbr_id` → golden ID | keeps golden IDs stable across runs |
+| `merge_reviews` | pairs that match but conflict | never merged automatically |
+
+## Cleanup rules
+
+- **Reject:** missing `mbr_id`, name or birth year, unknown measure code, unparseable date.
+- **Normalise for matching only:** lower-case names, strip accents and punctuation; phone to its last 10 digits. Stored values stay as received.
+- **Flag, keep:** shared phone, wrong number, BCS-E age or sex mismatch, conflicting care manager.
+- **Exclude from call lists:** opted out, deceased, no open gaps, awaiting merge review.
+
+## Tasks
+
+- [ ] **1. Foundation.** `app/config.py`, `app/db.py`, `app/schema.sql`, `app/main.py`, `Dockerfile`. `/healthz` needs no database; `/readyz` returns 503 without one. **Done when the deployed URL answers both.**
+- [ ] **2. Ingest.** `app/ingest.py`, `data/`. Tests: same files twice adds 0 rows; shuffled pages give the same result; a bad record is rejected and the rest load; a missing page fails the run and keeps the old data.
+- [ ] **3. Merge.** `app/merge.py`. Tests: 115 rows → 112 people; Lola = Dolores; conflicting first names or sex go to review; opt-out and deceased survive a newer record without them; input order never changes the output.
+- [ ] **4. Gaps and priority.** `app/gaps.py`, `app/priority.py`. Tests: 4 claims close gaps; FLU and AWV do not; a service date of 2026-12-22 does not; a claim under a linked ID does; excluded members never appear; ties sort the same way each time.
+- [ ] **5. API.** `app/api.py`, `app/auth.py`, `app/logs.py`. Lookup, search, care-manager list, admin view. Tests: another tenant's key gets 404; no key gets 401; logs contain no name, phone or `mbr_id`.
+- [ ] **6. README and final checks** on the deployed URL.
+- [ ] **Stretch, in order:** `/metrics`, reject replay, Kubernetes manifest.
+
+## Easy to miss
+
+- Two ingests at once: take a per-tenant lock so they run one after the other.
+- `Engström K.` must work in the care-manager filter.
+- A claim for an unknown member is kept and counted, not dropped.
+- A newer record with an empty `deceased_date` must not erase an older date.
+- Unknown care manager returns an empty list, not an error.
