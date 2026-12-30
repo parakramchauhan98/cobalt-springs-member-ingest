@@ -1,19 +1,8 @@
-import { z } from 'zod';
 import { hashApiKey } from '../platform/api-key.ts';
-import { loadConfig, parseEnv } from '../platform/config.ts';
+import { loadApiKeys, loadConfig } from '../platform/config.ts';
 import { createLogger } from '../platform/logger.ts';
 import { runScript } from '../platform/script.ts';
 import { createDb, type Db } from './client.ts';
-
-const apiKey = z.string().refine((k) => /^[0-9a-f]{64}$/.test(k), {
-  params: { hint: 'must come from: openssl rand -hex 32' },
-});
-const KeysSchema = z
-  .object({ API_KEY_READ: apiKey, API_KEY_ADMIN: apiKey })
-  .refine((k) => k.API_KEY_READ !== k.API_KEY_ADMIN, {
-    path: ['API_KEY_ADMIN'],
-    params: { hint: 'must differ from API_KEY_READ' },
-  });
 
 export type TenantSetup = { id: string; name: string; readKey: string; adminKey: string };
 
@@ -32,7 +21,7 @@ export async function bootstrapTenant(db: Db, tenant: TenantSetup): Promise<void
 
 if (import.meta.main) {
   const config = loadConfig();
-  const keys = parseEnv(KeysSchema, process.env);
+  const keys = loadApiKeys();
   const logger = createLogger(config.LOG_LEVEL);
   await runScript(logger, async () => {
     const db = createDb(config.DATABASE_URL);

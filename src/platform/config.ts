@@ -42,3 +42,26 @@ export function parseEnv<T>(schema: z.ZodType<T>, env: NodeJS.ProcessEnv): T {
 
 export const loadConfig = (env: NodeJS.ProcessEnv = process.env): Config =>
   parseEnv(EnvSchema, env);
+
+const apiKey = z.string().refine((k) => /^[0-9a-f]{64}$/.test(k), {
+  params: { hint: 'must come from: openssl rand -hex 32' },
+});
+const KeysSchema = z
+  .object({ API_KEY_READ: apiKey, API_KEY_ADMIN: apiKey })
+  .refine((k) => k.API_KEY_READ !== k.API_KEY_ADMIN, {
+    path: ['API_KEY_ADMIN'],
+    params: { hint: 'must differ from API_KEY_READ' },
+  });
+
+export const loadApiKeys = (env: NodeJS.ProcessEnv = process.env) => parseEnv(KeysSchema, env);
+
+/** `npm run config:check` stops a release before a wrong variable can half-apply it. */
+if (import.meta.main) {
+  try {
+    loadConfig();
+    loadApiKeys();
+  } catch (error) {
+    process.stderr.write(`${(error as Error).message}\n`);
+    process.exitCode = 1;
+  }
+}
