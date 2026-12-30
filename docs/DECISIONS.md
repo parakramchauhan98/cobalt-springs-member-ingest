@@ -27,18 +27,18 @@ It feeds the README's assumptions, data issues, cuts and AI-usage note.
 
 | # | Decision | Why | Raised by | Status |
 |---|---|---|---|---|
-| B1 | TypeScript, Prisma ORM 8, Postgres; Fastify for HTTP | Typed schema and managed migrations; the database enforces idempotency. Fastify has structured logging built in | Engineer (Prisma), AI (Fastify) | accepted; Fastify proposed |
-| B2 | Event time = `snapshot_date`, then `last_contact_at` | The export has no event-time field | AI | proposed |
-| B3 | On a tie: keep every open gap, use the strictest contact preference, pick the care manager by a fixed rule and flag it | All three duplicate pairs tie, and page order must not matter | AI | proposed |
-| B4 | Flag shared phones; do not block on them | All three real duplicates share a number with an unrelated person | AI | proposed |
-| B5 | Opaque golden ID in URLs; `mbr_id` only in POST bodies | The brief wants lookup by ID and no identifying data in URLs | AI | proposed |
-| B6 | Priority: risk tier (4 = highest), then open gaps, then longest since contact | No order is defined anywhere | AI | proposed |
-| B7 | API key per tenant; tenant comes from the key, never the request | Follows K10 | AI | proposed |
-| B8 | A run missing any page does not replace the golden records | An incomplete export must not look like closed gaps | AI | proposed |
-| B9 | Railway for the service, Neon for Postgres 16 | A long-running container with health checks suits an API with a nightly batch | AI (Railway), Engineer (Neon) | proposed |
+| B1 | TypeScript, Prisma ORM 8, Postgres; Fastify for HTTP | Typed schema and managed migrations; the database enforces idempotency. Fastify has structured logging built in | Engineer (Prisma), AI (Fastify) | accepted |
+| B2 | Event time = `snapshot_date`, then `last_contact_at` | The export has no event-time field | AI | accepted |
+| B3 | On a tie: keep every open gap, use the strictest contact preference, pick the care manager by a fixed rule and flag it | All three duplicate pairs tie, and page order must not matter | AI | accepted |
+| B4 | Flag shared phones; do not block on them | All three real duplicates share a number with an unrelated person | AI | accepted |
+| B5 | Opaque golden ID in URLs; `mbr_id` only in POST bodies | The brief wants lookup by ID and no identifying data in URLs | AI | accepted |
+| B6 | Priority: risk tier (4 = highest), then open gaps, then longest since contact | No order is defined anywhere | AI | accepted |
+| B7 | API key per tenant; tenant comes from the key, never the request | Follows K10 | AI | accepted |
+| B8 | A run missing any page does not replace the golden records | An incomplete export must not look like closed gaps | AI | accepted |
+| B9 | Railway for the service, Neon for Postgres 16 | A long-running container with health checks suits an API with a nightly batch | AI (Railway), Engineer (Neon) | accepted |
 | B10 | One file per business policy, returning a reason | The Engineer asked for modular code and clear policies | Engineer | accepted |
-| B11 | Store the ranked call list as a table built by the overnight run, not a view. A run becomes visible only when it is published | No sorting or merging at 08:30; the last good list stays up if a run fails | Engineer (precompute), AI (table, publish step) | proposed |
-| B12 | Every index starts with `tenantId` and serves a named query | Fast reads without slowing ingest with unused indexes | Engineer | proposed |
+| B11 | Store the ranked call list as a table built by the overnight run, not a view. A run becomes visible only when it is published | No sorting or merging at 08:30; the last good list stays up if a run fails | Engineer (precompute), AI (table, publish step) | accepted |
+| B12 | Every index starts with `tenantId` and serves a named query | Fast reads without slowing ingest with unused indexes | Engineer | accepted |
 
 ### Call list check (B11)
 

@@ -41,7 +41,6 @@
 | All IDs for one person | `member_links (tenant, golden_id)` |
 | Search by care manager | `golden_members (tenant, care_manager, golden_id)` |
 | Search by last name | `golden_members (tenant, last_name_normalised)` |
-| Match candidates | `golden_members (tenant, match_key)` |
 | Last run in the admin view | `ingest_runs (tenant, started_at)` |
 
 ## Cleanup rules
