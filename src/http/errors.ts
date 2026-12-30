@@ -30,6 +30,10 @@ export function registerErrorHandling(app: FastifyInstance): void {
 
   app.setErrorHandler(async (error, request, reply) => {
     if (error instanceof HttpError) {
+      // Lets a browser ask for the key when someone opens the admin page.
+      if (error.status === 401 && request.routeOptions.url === '/admin') {
+        reply.header('www-authenticate', 'Basic realm="admin", charset="UTF-8"');
+      }
       return reply.status(error.status).send({
         error: { code: error.code, message: error.message, requestId: request.id },
       });
