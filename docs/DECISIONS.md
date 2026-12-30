@@ -45,6 +45,9 @@ It feeds the README's assumptions, data issues, cuts and AI-usage note.
 | B16 | Hold a member whose newest row was refused, until a later valid row arrives | The refused row may be the one that says they opted out or died | AI, from security review | proposed |
 | B17 | Hold a member who once matched an opted-out or deceased record and no longer does | A changed phone number must not undo an opt-out | AI, from security review | proposed |
 | B18 | Accept one source only | The same vendor ID from two sources would be treated as one person | AI, from security review | proposed |
+| B19 | Keep every gap reported in the newest snapshot, whoever was called last | Refines B2 and B3: the field dictionary dates gaps by snapshot, and a missed gap costs more than a call | AI, from code review | proposed |
+| B20 | A member can opt back in through a newer row for the same vendor ID | It is an explicit answer. Confirm with Nadia, as a stricter reading would never allow it | AI | proposed |
+| B21 | Refuse an export with no valid rows, or with 10 or more rejects making up over 20% | Otherwise a format change would publish old data as if it were new | AI, from code review | proposed |
 
 ### Call list check (B11)
 
@@ -89,6 +92,7 @@ Its starter schema assumes Postgres 18; ours must declare `+postgres16`. **Fallb
 |---|---|---|---|
 | Stage 1 | Suggested questions, drafted the note, raised K4, K5 and K12 | Ran the chat with Daniel | Daniel's replies |
 | Stage 2 | Profiled the files, proposed B1-B8, drafted this log and the plan | Asked for findings first, and for this record | Profiling script |
+| Stage 2 | Wrote the service, tests and README; ran separate code and security reviews; fixed the findings | Accepted B1-B12, asked for both reviews, set up Railway and Neon | 165 tests; eight deliberate breakages, all caught; live checks |
 | Stage 2 | Compared hosts, tested Prisma 8, wrote STANDARDS.md | Chose Prisma, modular code and explicit policies; suggested Neon | Throwaway test project |
 
 ## Overrides and AI mistakes caught
@@ -100,3 +104,5 @@ _Add an entry whenever the Engineer changes a proposal or a test catches a bug i
 - **Security review of the AI-written code found four ways an opted-out member could reach a call list**, each on a run that looked successful: a refused row hid the opt-out; an export dated in the future outranked it; a changed phone number split a merged pair; two sources shared a vendor ID. All 114 tests passed at the time. Each now has a regression test in `test/safety.test.ts`.
 - The same review found a slow loop in matching (5,000 people took seconds), one bad character failing a whole export, and the command line printing patient data when a file was malformed. All fixed and tested.
 - While writing the call list, AI code would have ended a list early if someone was hidden mid-page. Caught on re-reading, before commit, and tested.
+- **Code review of the AI-written code found that its nickname list merged Jonathan with Nathan**, so twins could become one person. Short forms that are names in their own right were removed.
+- It also found that an export whose rows all failed was published as fresh, that a crashed run was never noticed, and that several tests passed with the feature deleted. All fixed, and checked by breaking the code on purpose.

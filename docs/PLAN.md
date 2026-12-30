@@ -52,12 +52,12 @@
 
 ## Tasks
 
-- [ ] **1. Foundation.** `src/platform/`, `src/db/contract.prisma` with its first migration, `src/http/server.ts`, `Dockerfile`, CI workflow. `/healthz` needs no database; `/readyz` returns 503 without one. **Done when the deployed URL answers both.**
+- [x] **1. Foundation.** `src/platform/`, `src/db/contract.prisma` with its first migration, `src/http/server.ts`, `Dockerfile`, CI workflow. `/healthz` needs no database; `/readyz` returns 503 without one. **Done when the deployed URL answers both.**
 - [x] **2. Ingest.** `src/ingest/`, `data/`. Tests: same files twice adds 0 rows; shuffled pages give the same result; a bad record is rejected and the rest load; a missing page fails the run and keeps the old data.
 - [x] **3. Merge.** `src/domain/merge.ts`, `policies/matching.ts`, `policies/survivorship.ts`. Tests: 115 rows → 112 people; Lola = Dolores; conflicting first names or sex go to review; opt-out and deceased survive a newer record without them; input order never changes the output.
 - [x] **4. Gaps and priority.** `policies/gaps.ts`, `policies/contact.ts`, `policies/priority.ts`. Tests: 4 claims close gaps; FLU and AWV do not; a service date of 2026-12-22 does not; a claim under a linked ID does; excluded members never appear; ties sort the same way each time.
 - [x] **5. API.** `src/http/routes/`, `src/http/auth.ts`. Lookup, search, care-manager list, admin view. Tests: another tenant's key gets 404; no key gets 401; logs contain no name, phone or `mbr_id`.
-- [ ] **6. README and final checks** on the deployed URL.
+- [x] **6. README and final checks** on the deployed URL.
 - [ ] **Stretch, in order:** `/metrics`, reject replay, Kubernetes manifest.
 
 ## Easy to miss

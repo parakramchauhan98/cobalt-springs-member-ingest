@@ -55,7 +55,7 @@ Vendor IDs and names are accepted only in request bodies, because URLs end up in
 Each rule is one file in [`src/domain/policies`](src/domain/policies), with its tests beside it.
 
 - **Same person:** same last name, birth year and phone, and first names that match or are known nicknames, and no conflict in sex. Otherwise the records stay apart and go to review.
-- **Which value wins:** the newest event time, never the last to arrive. On a tie, every open gap is kept.
+- **Which value wins:** the newest event time, never the last to arrive. Every gap in the newest snapshot is kept, and a blank never replaces a known value.
 - **Who may be called:** nobody who is deceased or opted out in any record. There is no override. Anyone whose status is uncertain is held for review, such as when their latest row was refused.
 - **Open gaps:** a claim for the same person and measure closes a gap if its service date is after the snapshot.
 - **Order:** risk tier, then number of open gaps, then longest since contact.
@@ -71,6 +71,7 @@ Each rule is one file in [`src/domain/policies`](src/domain/policies), with its 
 | A record can opt back in only by saying so in a newer export | It is an explicit answer, not missing data | Nadia |
 | If a possible duplicate is opted out or deceased, both are held | We might be calling the person who opted out | Nadia |
 | A record that once matched an opted-out one is held if they later separate | We can't tell whose opt-out it was | Nadia |
+| An export is refused when all its rows fail, or over 20% (10 or more) | The vendor's format has probably changed | Daniel |
 | A snapshot older than 14 days makes the list stale | The vendor's export schedule is unknown | Daniel |
 | The vendor's gap status is right, apart from newer claims | It knows screening history that we don't | Daniel |
 
@@ -92,7 +93,7 @@ Each rule is one file in [`src/domain/policies`](src/domain/policies), with its 
 ## What I cut
 
 - **More than one source.** Vendor IDs are only unique within a source, so only `orchard` is accepted. A second source needs the source added to the record and link keys.
-- **A nightly scheduler.** Each deployment loads the bundled files. In production, a scheduled job would run `npm run ingest` with fresh ones. Until then, the list is marked stale 26 hours after the last run.
+- **A nightly scheduler.** Each deployment loads the bundled files. In production, a scheduled job would run `npm run ingest` with fresh ones. Until then, the list is marked stale 26 hours after the last run, or when its snapshot is over 14 days old.
 - **Fetching from the vendor API.** The brief supplies files. Paging checks are already in place for a fetcher.
 - **A screen for resolving merge reviews.** They are listed, not actioned.
 - **User accounts, rate limits and a stored access audit.** There is one key per role, and requests are logged by tenant and role, not by which member was read.
@@ -100,7 +101,7 @@ Each rule is one file in [`src/domain/policies`](src/domain/policies), with its 
 
 ## Scaling to 5M records per tenant
 
-Today one transaction rebuilds a tenant from its raw records in memory. Locally, 26,000 members took 6 seconds and 600 MB. That suits this customer, but not 5M.
+Today one transaction rebuilds a tenant from its raw records in memory. Locally, 26,000 members took 6 seconds and 600 MB, and each stored night adds to that. It suits this customer, but not 5M.
 
 **Queue.** The fetcher writes each page to object storage and queues a message holding its location, never PHI. Workers validate pages and write raw records. The existing unique key makes repeated delivery harmless, so at-least-once delivery is enough.
 
@@ -116,6 +117,10 @@ Today one transaction rebuilds a tenant from its raw records in memory. Locally,
 
 ## How AI was used
 
-_Finalised at the end of the build._
+I used Claude as a pair programmer. It suggested kickoff questions, profiled the files, and wrote most of the code, tests and documents. I ran the conversation with Daniel and made the main choices: Prisma and TypeScript over its Python proposal, one file per policy, precomputed lists with proper indexes, and Railway with Neon.
+
+I didn't rely on its tests alone. I asked for separate AI code and security reviews. They found real bugs that 114 passing tests had missed, including four ways an opted-out member could reach a call list, and a nickname rule that would have merged twins. Each fix has a regression test, and breaking eight safety rules on purpose made the tests fail every time.
+
+The [decision log](docs/DECISIONS.md) shows who proposed what.
 
 More detail: [decisions](docs/DECISIONS.md) · [plan](docs/PLAN.md) · [standards](docs/STANDARDS.md)
