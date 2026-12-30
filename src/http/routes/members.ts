@@ -4,15 +4,15 @@ import type { Db } from '../../db/client.ts';
 import { getMember, getMemberByVendorId, searchMembers } from '../../db/queries.ts';
 import { nameKey, slug } from '../../domain/normalise.ts';
 import { callerOf } from '../auth.ts';
-import { HttpError, parseInput } from '../errors.ts';
+import { HttpError, parseInput, safeText } from '../errors.ts';
 import { presentMember } from '../present.ts';
 
 const limit = z.coerce.number().int().min(1).max(100).default(25);
 const GoldenId = z.strictObject({ goldenId: z.uuid() });
-const VendorId = z.strictObject({ mbrId: z.string().trim().min(1).max(64) });
+const VendorId = z.strictObject({ mbrId: safeText(200) });
 
 const filters = {
-  careManager: z.string().trim().min(1).max(100).optional(),
+  careManager: safeText(100).optional(),
   cursor: z.uuid().optional(),
   limit,
 };
@@ -22,7 +22,7 @@ const QueryFilter = z.strictObject({ ...filters, callable: flagText.optional() }
 const BodyFilter = z.strictObject({
   ...filters,
   callable: z.boolean().optional(),
-  lastName: z.string().trim().min(1).max(100).optional(),
+  lastName: safeText(200).optional(),
 });
 
 export function memberRoutes(app: FastifyInstance, db: Db): void {

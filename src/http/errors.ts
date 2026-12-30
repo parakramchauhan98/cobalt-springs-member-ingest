@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
-import type { z } from 'zod';
+import { z } from 'zod';
+import { isStorableText } from '../platform/text.ts';
 
 export class HttpError extends Error {
   readonly status: number;
@@ -11,6 +12,9 @@ export class HttpError extends Error {
     this.code = code;
   }
 }
+
+/** Text that can be passed to the database. */
+export const safeText = (max: number) => z.string().trim().min(1).max(max).refine(isStorableText);
 
 /** Reports which fields are wrong without echoing what was sent. */
 export function parseInput<T>(schema: z.ZodType<T>, input: unknown): T {
