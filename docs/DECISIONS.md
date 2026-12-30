@@ -37,6 +37,19 @@ It feeds the README's assumptions, data issues, cuts and AI-usage note.
 | B8 | A run missing any page does not replace the golden records | An incomplete export must not look like closed gaps | AI | proposed |
 | B9 | Railway for the service, Neon for Postgres 16 | A long-running container with health checks suits an API with a nightly batch | AI (Railway), Engineer (Neon) | proposed |
 | B10 | One file per business policy, returning a reason | The Engineer asked for modular code and clear policies | Engineer | accepted |
+| B11 | Store the ranked call list as a table built by the overnight run, not a view. A run becomes visible only when it is published | No sorting or merging at 08:30; the last good list stays up if a run fails | Engineer (precompute), AI (table, publish step) | proposed |
+| B12 | Every index starts with `tenantId` and serves a named query | Fast reads without slowing ingest with unused indexes | Engineer | proposed |
+
+### Call list check (B11)
+
+One million generated members on local Postgres 16, 22 care managers, reading the top 20:
+
+| Approach | Read time |
+|---|---|
+| View, sorted on each request | 52-66 ms |
+| Precomputed table | 0.4 ms |
+
+Ranking and indexing the whole list took 1.8 s. This excludes merging and network time, and is one run on one machine.
 
 ### Prisma 8 check (B1)
 

@@ -27,7 +27,22 @@
 | `rejects` | bad records with a reason | unique per payload, so replays do not add more |
 | `golden_members` | one row per person, open gaps, flags, exclusion reason | primary key `(tenant_id, golden_id)` |
 | `member_links` | `mbr_id` → golden ID | keeps golden IDs stable across runs |
+| `call_list_entries` | the ranked list per care manager, with reasons | primary key `(tenant_id, run_id, care_manager, rank)`; readers use the tenant's `published_run_id` |
 | `merge_reviews` | pairs that match but conflict | never merged automatically |
+
+### Indexes
+
+| Query | Index |
+|---|---|
+| Re-ingest check | unique `raw_records (tenant, source, kind, record key, snapshot date, hash)` |
+| Care manager's list, by page | primary key of `call_list_entries` |
+| Member by golden ID | primary key of `golden_members` |
+| Member by `mbr_id`, and claim to member | primary key `member_links (tenant, mbr_id)` |
+| All IDs for one person | `member_links (tenant, golden_id)` |
+| Search by care manager | `golden_members (tenant, care_manager, golden_id)` |
+| Search by last name | `golden_members (tenant, last_name_normalised)` |
+| Match candidates | `golden_members (tenant, match_key)` |
+| Last run in the admin view | `ingest_runs (tenant, started_at)` |
 
 ## Cleanup rules
 
@@ -51,5 +66,6 @@
 - Two ingests at once: take a per-tenant lock so they run one after the other.
 - `Engström K.` must work in the care-manager filter.
 - A claim for an unknown member is kept and counted, not dropped.
+- An opt-out recorded after the list is built must still hide the member, so reads re-check exclusion.
 - A newer record with an empty `deceased_date` must not erase an older date.
 - Unknown care manager returns an empty list, not an error.
