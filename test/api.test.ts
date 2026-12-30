@@ -20,7 +20,7 @@ let tenant: Tenant;
 let other: Tenant;
 
 beforeAll(async () => {
-  app = buildServer({ db, config: { STALE_AFTER_HOURS: 26 }, logger });
+  app = buildServer({ db, config: { STALE_AFTER_HOURS: 26, STALE_SNAPSHOT_DAYS: 14 }, logger });
   [tenant, other] = [await createTenant(db), await createTenant(db)];
   await runIngest({ db, logger }, tenant.id, orchard);
 });
@@ -214,7 +214,8 @@ describe('tenant isolation', () => {
 describe('admin', () => {
   it('re-ingests the bundled files without double-counting', async () => {
     const mine = await createTenant(db);
-    const run = async () => (await post('/v1/admin/ingest-runs', undefined, mine.adminKey)).json();
+    const run = async () =>
+      (await post('/v1/admin/ingest-runs', { bundled: true }, mine.adminKey)).json();
     expect((await run()).stats.members).toMatchObject({ new: 115, replayed: 0 });
     const again = await run();
     expect(again.stats).toMatchObject({ people: 112, callable: 94 });
@@ -286,7 +287,11 @@ describe('health', () => {
   it('is alive without a database, but not ready', async () => {
     const { createDb } = await import('../src/db/client.ts');
     const down = createDb('postgresql://nobody:nothing@127.0.0.1:1/none');
-    const isolated = buildServer({ db: down, config: { STALE_AFTER_HOURS: 26 }, logger });
+    const isolated = buildServer({
+      db: down,
+      config: { STALE_AFTER_HOURS: 26, STALE_SNAPSHOT_DAYS: 14 },
+      logger,
+    });
     expect((await isolated.inject('/healthz')).statusCode).toBe(200);
     expect((await isolated.inject('/readyz')).statusCode).toBe(503);
     expect((await app.inject('/readyz')).statusCode).toBe(200);
