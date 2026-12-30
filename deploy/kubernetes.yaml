@@ -1,0 +1,95 @@
+# Example manifest. Replace the image, and create the secret separately:
+#   kubectl create secret generic member-ingest \
+#     --from-literal=DATABASE_URL=... --from-literal=API_KEY_READ=... --from-literal=API_KEY_ADMIN=...
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: member-ingest
+data:
+  TENANT_ID: cobalt-springs
+  LOG_LEVEL: info
+  STALE_AFTER_HOURS: "26"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: member-ingest
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: member-ingest }
+  template:
+    metadata:
+      labels: { app: member-ingest }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: api
+          image: member-ingest:latest
+          ports:
+            - { name: http, containerPort: 3000 }
+          envFrom:
+            - configMapRef: { name: member-ingest }
+          env:
+            # The API needs the database only. Keys are used by the nightly job.
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: member-ingest, key: DATABASE_URL }
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 4
+          resources:
+            requests: { cpu: 100m, memory: 192Mi }
+            limits: { memory: 512Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: member-ingest
+spec:
+  selector: { app: member-ingest }
+  ports:
+    - { name: http, port: 80, targetPort: http }
+---
+# Migrates, then loads the export, leaving time to retry before 08:30 in Virginia.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: member-ingest-nightly
+spec:
+  schedule: "0 3 * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            seccompProfile: { type: RuntimeDefault }
+          containers:
+            - name: ingest
+              image: member-ingest:latest
+              command: ["npm", "run", "release"]
+              envFrom:
+                - configMapRef: { name: member-ingest }
+                - secretRef: { name: member-ingest }
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: { drop: [ALL] }
