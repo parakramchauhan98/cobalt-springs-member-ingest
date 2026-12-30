@@ -16,7 +16,8 @@ import { memberRoutes } from './routes/members.ts';
 
 export type ServerDeps = { db: Db; config: StaleLimits; logger: Logger };
 
-const BODY_LIMIT_BYTES = 10 * 1024 * 1024;
+/** For ordinary requests. Uploads set their own limit. */
+const BODY_LIMIT_BYTES = 64 * 1024;
 
 /** Responses hold patient data, so nothing between us and the caller may keep them. */
 const PRIVATE_HEADERS = {

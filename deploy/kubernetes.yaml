@@ -48,7 +48,8 @@ spec:
             timeoutSeconds: 4
           resources:
             requests: { cpu: 100m, memory: 192Mi }
-            limits: { memory: 512Mi }
+            # A 26,000-member upload needs about 600 MB.
+            limits: { memory: 1Gi }
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Db } from '../src/db/client.ts';
@@ -193,6 +194,47 @@ describe('priority list', () => {
     expect(after.list).toMatchObject({ stale: true, staleReason: 'last_run_failed' });
   });
 });
+
+it('marks the list stale when a run stopped without finishing, and clears it later', async () => {
+  const mine = await createTenant(db);
+  await runIngest({ db, logger }, mine.id, orchard);
+  const isStale = async () => (await get(listUrl('ito-m'), mine.readKey)).json().list.stale;
+  const crashed = (minutesAgo: number) =>
+    db.orm.public.IngestRun.create({
+      id: randomUUID(),
+      tenantId: mine.id,
+      source: 'orchard',
+      status: 'running',
+      startedAt: new Date(Date.now() - minutesAgo * 60_000),
+      stats: {},
+    });
+  await crashed(-1);
+  expect(await isStale()).toBe(false);
+  await db.orm.public.IngestRun.where({ tenantId: mine.id, status: 'published' }).updateAndCount({
+    startedAt: new Date(Date.now() - 5 * 3_600_000),
+  });
+  await crashed(90);
+  expect(await isStale()).toBe(true);
+  await runIngest({ db, logger }, mine.id, orchard);
+  expect(await isStale()).toBe(false);
+  const abandoned = db.orm.public.IngestRun.where({ tenantId: mine.id, failureCode: 'abandoned' });
+  expect(await abandoned.all()).toHaveLength(1);
+});
+
+it('accepts a full population at the vendor’s page size', async () => {
+  const mine = await createTenant(db);
+  const memberPages = Array.from({ length: 1040 }, (_, i) => ({
+    snapshot_date: '2026-12-22',
+    page: i + 1,
+    page_size: 1,
+    total_pages: 1040,
+    data: [{ ...rows[0], mbr_id: `F-${i}`, last_name: `Family ${i}`, note: 'x'.repeat(11_000) }],
+  }));
+  const response = await post('/v1/admin/ingest-runs', { memberPages }, mine.adminKey);
+  expect(response.statusCode).toBe(201);
+  const tooBig = await post('/v1/members/search', { lastName: 'x'.repeat(200_000) });
+  expect(tooBig.statusCode).toBe(413);
+}, 20_000);
 
 describe('tenant isolation', () => {
   it('never shows one tenant another tenant’s members', async () => {

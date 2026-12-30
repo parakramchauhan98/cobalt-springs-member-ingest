@@ -87,7 +87,9 @@ describe('a rejected row that may carry an opt-out or a death', () => {
   ])('holds the member: %s', async (_name, change) => {
     await load([row()], '2026-12-22');
     expect(await listed()).toHaveLength(1);
-    await load([row(change)], '2026-12-23');
+    // Beside a valid row: an export with no valid rows is refused as a whole.
+    const other = row({ mbr_id: 'B1', last_name: 'Other', open_gaps: [] });
+    await load([row(change), other], '2026-12-23');
     expect(await listed()).toEqual([]);
     expect(await lookup('A1')).toMatchObject({
       contact: { excludedBecause: 'awaiting_review' },

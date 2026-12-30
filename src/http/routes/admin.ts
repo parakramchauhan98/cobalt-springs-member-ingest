@@ -9,7 +9,7 @@ import {
   getRecentRuns,
   getRejects,
 } from '../../db/queries.ts';
-import { BUNDLED_EXPORT, readExport } from '../../ingest/files.ts';
+import { BUNDLED_EXPORT, exportIn } from '../../ingest/files.ts';
 import { runIngest } from '../../ingest/run.ts';
 import { renderAdminPage } from '../admin-page.ts';
 import { callerOf } from '../auth.ts';
@@ -17,13 +17,16 @@ import { HttpError, parseInput } from '../errors.ts';
 import { type RequestMetrics, renderIngestMetrics } from '../metrics.ts';
 import { presentRun } from '../present.ts';
 
+/** Fits 26,000 members at the vendor's 25 a page, with room to spare. */
+const UPLOAD_LIMIT_BYTES = 25 * 1024 * 1024;
+
 /**
  * One source for now. Vendor IDs are only unique within a source, so a second
  * one needs the source added to the record and link keys first.
  */
 const Upload = z.strictObject({
   source: z.literal('orchard').default('orchard'),
-  memberPages: z.array(z.unknown()).min(1).max(1000),
+  memberPages: z.array(z.unknown()).min(1).max(10_000),
   claims: z.unknown().optional(),
 });
 const Bundled = z.strictObject({ bundled: z.literal(true) });
@@ -49,9 +52,9 @@ export function adminRoutes(app: FastifyInstance, db: Db, logger: Logger): void 
   // other processes, such as the nightly job.
   const running = new Set<string>();
 
-  async function loadAndRun(tenantId: string, body: z.infer<typeof IngestRequest>) {
-    const input = 'bundled' in body ? await readExport('orchard', BUNDLED_EXPORT) : body;
-    return runIngest({ db, logger }, tenantId, input);
+  function load(tenantId: string, body: z.infer<typeof IngestRequest>) {
+    const from = 'bundled' in body ? exportIn(BUNDLED_EXPORT) : body;
+    return runIngest({ db, logger }, tenantId, from);
   }
 
   app.get('/admin/status', async (request) => loadStatus(db, callerOf(request).tenantId));
@@ -61,14 +64,14 @@ export function adminRoutes(app: FastifyInstance, db: Db, logger: Logger): void 
   }));
 
   // {"bundled": true} loads the export shipped with the service. Safe to repeat.
-  app.post('/admin/ingest-runs', async (request, reply) => {
+  app.post('/admin/ingest-runs', { bodyLimit: UPLOAD_LIMIT_BYTES }, async (request, reply) => {
     const { tenantId } = callerOf(request);
     const body = parseInput(IngestRequest, request.body);
     if (running.has(tenantId)) {
       throw new HttpError(409, 'ingest_running', 'An ingest is already running. Try again soon.');
     }
     running.add(tenantId);
-    const result = await loadAndRun(tenantId, body).finally(() => running.delete(tenantId));
+    const result = await load(tenantId, body).finally(() => running.delete(tenantId));
     if (result.status === 'published') return reply.status(201).send(result);
     return reply.status(result.failureCode === 'internal_error' ? 500 : 422).send(result);
   });
