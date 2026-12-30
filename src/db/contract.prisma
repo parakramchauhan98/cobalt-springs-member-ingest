@@ -1,0 +1,153 @@
+// use prisma-8
+
+capabilities {
+  +postgres16
+  +postgresDriver
+}
+
+model Tenant {
+  id             String          @id
+  name           String
+  // The run whose call list readers see. Moves only when a run succeeds.
+  publishedRunId Uuid?
+  createdAt      DateTime        @default(now())
+  apiKeys        ApiKey[]
+  runs           IngestRun[]
+  rawRecords     RawRecord[]
+  rejects        Reject[]
+  goldenMembers  GoldenMember[]
+  memberLinks    MemberLink[]
+  mergeReviews   MergeReview[]
+  callList       CallListEntry[]
+
+  @@map("tenants")
+}
+
+model ApiKey {
+  id       Int    @id @default(autoincrement())
+  tenantId String
+  // SHA-256 of the key; the key itself is never stored.
+  keyHash  String @unique
+  role     String
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+
+  @@map("api_keys")
+}
+
+model IngestRun {
+  id           Uuid      @id
+  tenantId     String
+  source       String
+  status       String
+  snapshotDate Date?
+  startedAt    DateTime
+  finishedAt   DateTime?
+  failureCode  String?
+  stats        Json(storage: jsonb)
+  tenant       Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, sort(startedAt, Desc)])
+  @@map("ingest_runs")
+}
+
+model RawRecord {
+  id          BigInt               @id @default(autoincrement())
+  tenantId    String
+  source      String
+  kind        String
+  recordKey   String
+  // Snapshot date for members, received date for claims.
+  observedOn  Date
+  contentHash String
+  payload     Json(storage: jsonb)
+  firstRunId  Uuid
+  tenant      Tenant               @relation(fields: [tenantId], references: [id])
+
+  // The idempotency guarantee: the same content can only be stored once.
+  @@unique([tenantId, source, kind, recordKey, observedOn, contentHash])
+  @@map("raw_records")
+}
+
+model Reject {
+  id          BigInt               @id @default(autoincrement())
+  tenantId    String
+  source      String
+  kind        String
+  locator     String
+  reason      String
+  contentHash String
+  payload     Json(storage: jsonb)
+  firstRunId  Uuid
+  createdAt   DateTime             @default(now())
+  tenant      Tenant               @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, source, kind, contentHash])
+  @@map("rejects")
+}
+
+model GoldenMember {
+  tenantId           String
+  goldenId           Uuid
+  firstName          String
+  lastName           String
+  lastNameKey        String
+  sex                String?
+  birthYear          Int
+  phone              String?
+  preferredLanguage  String?
+  careManager        String?
+  careManagerKey     String?
+  riskTier           Int?
+  openGaps           String[]
+  lastContactAt      DateTime?
+  lastContactOutcome String?
+  doNotContact       Boolean
+  phonePermitted     Boolean
+  smsPermitted       Boolean
+  deceasedDate       Date?
+  // Null means the member may be called.
+  exclusion          String?
+  flags              String[]
+  provenance         Json(storage: jsonb)
+  tenant             Tenant               @relation(fields: [tenantId], references: [id])
+
+  @@id([tenantId, goldenId])
+  @@index([tenantId, careManagerKey, goldenId])
+  @@index([tenantId, lastNameKey, goldenId])
+  @@map("golden_members")
+}
+
+model MemberLink {
+  tenantId String
+  mbrId    String
+  goldenId Uuid
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+
+  @@id([tenantId, mbrId])
+  @@index([tenantId, goldenId])
+  @@map("member_links")
+}
+
+model MergeReview {
+  tenantId String
+  mbrIdA   String
+  mbrIdB   String
+  reason   String
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+
+  @@id([tenantId, mbrIdA, mbrIdB])
+  @@map("merge_reviews")
+}
+
+model CallListEntry {
+  tenantId       String
+  runId          Uuid
+  careManagerKey String
+  rank           Int
+  goldenId       Uuid
+  reasons        String[]
+  tenant         Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@id([tenantId, runId, careManagerKey, rank])
+  @@map("call_list_entries")
+}
