@@ -2,7 +2,7 @@
 
 Loads paged member exports and a claims file, merges duplicate records into one golden record per person, and serves each care manager a ranked call list.
 
-**Live URL:** _added after deployment_
+**Live URL:** https://cobalt-springs-member-ingest-production.up.railway.app (`/readyz` is open; other routes need a key)
 
 From the supplied files: **115 rows → 112 people → 94 callable** (12 opted out, 3 deceased, 3 with every gap closed by a claim).
 
@@ -45,6 +45,7 @@ Send `Authorization: Bearer <key>`. The key decides the tenant. Admin routes nee
 | `POST /v1/admin/ingest-runs` `{"memberPages", "claims"}` | Load an export. Send `{"bundled": true}` to reload the supplied files |
 | `GET /v1/admin/status`, `GET /v1/admin/merge-reviews` | Runs, counts, rejects, possible duplicates |
 | `GET /admin` | Status page. In a browser, enter the admin key as the password |
+| `GET /metrics` | Request and ingest metrics for Prometheus. Needs the admin key |
 | `GET /healthz`, `GET /readyz` | Process is up; database is ready. No key needed |
 
 Vendor IDs and names are accepted only in request bodies, because URLs end up in logs and browser history.
@@ -99,7 +100,7 @@ Each rule is one file in [`src/domain/policies`](src/domain/policies), with its 
 
 ## Scaling to 5M records per tenant
 
-Today one transaction rebuilds a tenant from its raw records in memory. That is simple and correct at this size, but not at 5M.
+Today one transaction rebuilds a tenant from its raw records in memory. Locally, 26,000 members took 6 seconds and 600 MB. That suits this customer, but not 5M.
 
 **Queue.** The fetcher writes each page to object storage and queues a message holding its location, never PHI. Workers validate pages and write raw records. The existing unique key makes repeated delivery harmless, so at-least-once delivery is enough.
 

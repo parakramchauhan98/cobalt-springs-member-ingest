@@ -44,6 +44,7 @@ describe('authentication', () => {
     ['GET', '/v1/admin/status'],
     ['POST', '/v1/admin/ingest-runs'],
     ['GET', '/admin'],
+    ['GET', '/metrics'],
   ] as const)('refuses %s %s without a key or with a wrong one', async (method, url) => {
     expect((await app.inject({ method, url })).statusCode).toBe(401);
     expect((await app.inject({ method, url, headers: as('wrong') })).statusCode).toBe(401);
@@ -246,6 +247,18 @@ describe('admin', () => {
     for (const value of [rows[0]?.last_name, rows[0]?.mbr_id, rows[1]?.last_name, 'secret']) {
       expect(page.body).not.toContain(value);
     }
+  });
+
+  it('exposes metrics to an admin key, with no identifiers', async () => {
+    await post('/v1/members/lookup', { mbrId: LOLA.mbr_id });
+    expect((await get('/metrics')).statusCode).toBe(403);
+    const { body } = await get('/metrics', tenant.adminKey);
+    expect(body).toContain('ingest_callable 94');
+    expect(body).toContain('ingest_last_run_success 1');
+    expect(body).toMatch(
+      /http_requests_total\{method="POST",route="\/v1\/members\/lookup",status="200"\} \d+/,
+    );
+    expect(body).not.toContain(LOLA.mbr_id);
   });
 
   it('asks a browser for the key', async () => {

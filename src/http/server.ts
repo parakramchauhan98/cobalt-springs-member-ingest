@@ -8,7 +8,8 @@ import type { Logger } from 'pino';
 import type { Db } from '../db/client.ts';
 import { authenticate } from './auth.ts';
 import { registerErrorHandling } from './errors.ts';
-import { adminPageRoute, adminRoutes } from './routes/admin.ts';
+import { RequestMetrics } from './metrics.ts';
+import { adminPageRoute, adminRoutes, metricsRoute } from './routes/admin.ts';
 import { careManagerRoutes, type StaleLimits } from './routes/care-managers.ts';
 import { healthRoutes } from './routes/health.ts';
 import { memberRoutes } from './routes/members.ts';
@@ -40,16 +41,19 @@ export function buildServer({ db, config, logger }: ServerDeps): FastifyInstance
     },
   });
   app.decorateRequest('caller', null);
+  const metrics = new RequestMetrics();
 
   app.addHook('onRequest', async (_request, reply) => {
     reply.headers(PRIVATE_HEADERS);
   });
   // One line per request, with who asked and which route, but never the raw URL.
   app.addHook('onResponse', async (request, reply) => {
+    const route = request.routeOptions.url ?? 'unmatched';
+    metrics.observe(request.method, route, reply.statusCode, reply.elapsedTime);
     request.log.info(
       {
         method: request.method,
-        route: request.routeOptions.url ?? 'unmatched',
+        route,
         status: reply.statusCode,
         durationMs: Math.round(reply.elapsedTime),
         tenantId: request.caller?.tenantId,
@@ -77,6 +81,10 @@ export function buildServer({ db, config, logger }: ServerDeps): FastifyInstance
     },
     { prefix: '/v1' },
   );
+  app.register(async (scrape) => {
+    scrape.addHook('onRequest', authenticate(db, 'bearer', 'admin'));
+    metricsRoute(scrape, db, metrics);
+  });
   app.register(async (page) => {
     page.addHook('onRequest', authenticate(db, 'basic', 'admin'));
     adminPageRoute(page, db);

@@ -2,12 +2,19 @@ import type { FastifyInstance } from 'fastify';
 import type { Logger } from 'pino';
 import { z } from 'zod';
 import type { Db } from '../../db/client.ts';
-import { getMergeReviews, getPublishedRun, getRecentRuns, getRejects } from '../../db/queries.ts';
+import {
+  getLatestFinishedStatus,
+  getMergeReviews,
+  getPublishedRun,
+  getRecentRuns,
+  getRejects,
+} from '../../db/queries.ts';
 import { BUNDLED_EXPORT, readExport } from '../../ingest/files.ts';
 import { runIngest } from '../../ingest/run.ts';
 import { renderAdminPage } from '../admin-page.ts';
 import { callerOf } from '../auth.ts';
 import { HttpError, parseInput } from '../errors.ts';
+import { type RequestMetrics, renderIngestMetrics } from '../metrics.ts';
 import { presentRun } from '../present.ts';
 
 /**
@@ -64,6 +71,19 @@ export function adminRoutes(app: FastifyInstance, db: Db, logger: Logger): void 
     const result = await loadAndRun(tenantId, body).finally(() => running.delete(tenantId));
     if (result.status === 'published') return reply.status(201).send(result);
     return reply.status(result.failureCode === 'internal_error' ? 500 : 422).send(result);
+  });
+}
+
+export function metricsRoute(app: FastifyInstance, db: Db, metrics: RequestMetrics): void {
+  app.get('/metrics', async (request, reply) => {
+    const { tenantId } = callerOf(request);
+    const [published, latest, rejects] = await Promise.all([
+      getPublishedRun(db, tenantId),
+      getLatestFinishedStatus(db, tenantId),
+      getRejects(db, tenantId, 1),
+    ]);
+    const lines = [...metrics.render(), ...renderIngestMetrics(published, latest, rejects.total)];
+    return reply.type('text/plain; version=0.0.4; charset=utf-8').send(`${lines.join('\n')}\n`);
   });
 }
 
