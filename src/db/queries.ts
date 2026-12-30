@@ -1,5 +1,6 @@
+import { or } from '@prisma/orm-postgres/orm-client';
 import type { Db } from './client.ts';
-import type { RunStats } from './ingest-store.ts';
+import { ABANDONED_AFTER_MS, type RunStats } from './ingest-store.ts';
 
 /** Every query takes the tenant first and filters on it. */
 
@@ -117,13 +118,16 @@ export async function getRecentRuns(db: Db, tenantId: string, limit: number) {
   return runs.flatMap((run) => toSummary(run) ?? []);
 }
 
+/** A run that never finished counts as failed once it is too old to be still going. */
 export async function getLatestFinishedStatus(db: Db, tenantId: string): Promise<string | null> {
+  const cutoff = new Date(Date.now() - ABANDONED_AFTER_MS);
   const run = await db.orm.public.IngestRun.where({ tenantId })
-    .where((r) => r.status.neq('running'))
+    .where((r) => or(r.status.neq('running'), r.startedAt.lt(cutoff)))
     .orderBy((r) => r.startedAt.desc())
     .select('status')
     .first();
-  return run?.status ?? null;
+  if (!run) return null;
+  return run.status === 'published' ? 'published' : 'failed';
 }
 
 /** Totals and reasons only. Rejected payloads stay in the database. */

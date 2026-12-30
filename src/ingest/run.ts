@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Logger } from 'pino';
 import type { Db, Tx } from '../db/client.ts';
 import {
+  closeAbandonedRuns,
   failRun,
   loadGoldenIds,
   loadRawRows,
@@ -19,6 +20,7 @@ import { assignGoldenIds } from './identity.ts';
 import {
   checkClaims,
   checkPages,
+  checkRejects,
   ExportError,
   parseClaim,
   parseMember,
@@ -28,6 +30,8 @@ import {
 } from './parse.ts';
 
 export type ExportInput = { source: string; memberPages: readonly unknown[]; claims?: unknown };
+/** With `read`, loading the files happens inside the run, so a failure there is recorded. */
+export type ExportSource = ExportInput | { source: string; read: () => Promise<ExportInput> };
 export type IngestDeps = { db: Db; logger: Logger; now?: () => Date };
 export type IngestResult =
   | { status: 'published'; runId: string; snapshotDate: string; stats: RunStats }
@@ -40,14 +44,15 @@ export type IngestResult =
 export async function runIngest(
   { db, logger, now = () => new Date() }: IngestDeps,
   tenantId: string,
-  input: ExportInput,
+  from: ExportSource,
 ): Promise<IngestResult> {
   const runId = randomUUID();
-  const log = logger.child({ runId, tenantId, source: input.source });
-  await startRun(db, { id: runId, tenantId, source: input.source, startedAt: now() });
+  const log = logger.child({ runId, tenantId, source: from.source });
+  await startRun(db, { id: runId, tenantId, source: from.source, startedAt: now() });
   log.info('ingest started');
 
   try {
+    const input = 'read' in from ? await from.read() : from;
     const result = await db.transaction((tx) =>
       ingestInTransaction(tx, tenantId, runId, input, now),
     );
@@ -56,7 +61,11 @@ export async function runIngest(
   } catch (error) {
     const failureCode = error instanceof ExportError ? error.code : 'internal_error';
     log.error({ err: error, failureCode }, 'ingest failed');
-    await failRun(db, tenantId, runId, failureCode, now());
+    // If the database is what failed, this fails too. The run is then closed as
+    // abandoned later, and the list turns stale in the meantime.
+    await failRun(db, tenantId, runId, failureCode, now()).catch((err: unknown) =>
+      log.error({ err }, 'could not record the failure'),
+    );
     return { status: 'failed', runId, failureCode };
   }
 }
@@ -83,7 +92,10 @@ async function ingestInTransaction(
     ),
   );
 
+  checkRejects(memberRows.valid.length + memberRows.rejected.length, memberRows.rejected.length);
+
   await lockTenant(tx, tenantId);
+  await closeAbandonedRuns(tx, tenantId, now());
   const scope = { source: input.source, runId, snapshotDate };
   const newMembers = await saveRawRows(
     tx,
@@ -120,8 +132,15 @@ async function ingestInTransaction(
     excluded: countBy(people.flatMap((p) => p.exclusion ?? [])),
     gapsClosedByClaims: people.reduce((sum, p) => sum + p.provenance.gapsClosedByClaim.length, 0),
   };
-  await publishRun(tx, tenantId, { id: runId, snapshotDate, finishedAt: now(), stats }, lists);
-  return { status: 'published', runId, snapshotDate, stats };
+  // A late file can be older than data already held, so report the newest date used.
+  const newest =
+    versions
+      .map((v) => v.observedOn)
+      .sort()
+      .at(-1) ?? snapshotDate;
+  const run = { id: runId, snapshotDate: newest, finishedAt: now(), stats };
+  await publishRun(tx, tenantId, run, lists);
+  return { status: 'published', runId, snapshotDate: newest, stats };
 }
 
 type Rows<T> = { valid: ValidRow<T>[]; rejected: RejectedRow[] };

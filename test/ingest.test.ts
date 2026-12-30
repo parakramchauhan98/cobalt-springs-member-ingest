@@ -1,6 +1,9 @@
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Db } from '../src/db/client.ts';
-import { BUNDLED_EXPORT, readExport } from '../src/ingest/files.ts';
+import { BUNDLED_EXPORT, exportIn, readExport } from '../src/ingest/files.ts';
 import { type ExportInput, runIngest } from '../src/ingest/run.ts';
 import { createLogger } from '../src/platform/logger.ts';
 import { createTenant, createTestDb } from './database.ts';
@@ -58,6 +61,9 @@ const rowOf = (mbrId: string) => {
   const pages = orchard.memberPages as { data: { mbr_id: string }[] }[];
   return pages.flatMap((p) => p.data).find((r) => r.mbr_id === mbrId) as object;
 };
+const rows115 = (orchard.memberPages as { data: Record<string, unknown>[] }[]).flatMap(
+  (p) => p.data,
+);
 const [firstPage] = orchard.memberPages as { data: { mbr_id: string }[] }[];
 const someId = firstPage?.data[1]?.mbr_id as string;
 
@@ -122,7 +128,24 @@ describe('idempotency', () => {
   });
 });
 
+describe('concurrency', () => {
+  it('loses nobody when two different exports load at once', async () => {
+    const others = Array.from({ length: 8 }, (_, i) =>
+      onePage([{ ...rowOf(someId), mbr_id: `N-${i}`, last_name: `New ${i}` }]),
+    );
+    for (const result of await Promise.all(others.map(ingest))) statsOf(result);
+    expect(await golden()).toHaveLength(8);
+    expect(await publishedList()).toHaveLength(8);
+  });
+});
+
 describe('changes over time', () => {
+  it('reports the newest data in the list, not the date of a file that arrived late', async () => {
+    await ingest(onePage([rowOf(someId)], '2026-12-26'));
+    const late = await ingest(onePage([rowOf(someId)], '2026-12-15'));
+    expect(late).toMatchObject({ snapshotDate: '2026-12-26' });
+  });
+
   it('ignores an older snapshot that arrives late', async () => {
     await ingest(onePage([{ ...rowOf(someId), risk_tier: 4 }], '2026-12-22'));
     await ingest(onePage([{ ...rowOf(someId), risk_tier: 1 }], '2026-12-15'));
@@ -151,7 +174,11 @@ describe('bad data', () => {
   it('rejects a bad row once, however often it arrives, and loads the rest', async () => {
     const input = onePage([rowOf(someId), { ...rowOf(someId), mbr_id: 'BAD', birth_year: 'x' }]);
     expect(statsOf(await ingest(input)).members).toMatchObject({ new: 1, rejected: 1 });
-    await ingest(input);
+    expect(statsOf(await ingest(input)).members).toMatchObject({
+      new: 0,
+      replayed: 1,
+      rejected: 1,
+    });
     expect(await orm.Reject.where({ tenantId }).all()).toMatchObject([
       { reason: 'birth_year: invalid_type', locator: 'members page 1 row 2' },
     ]);
@@ -168,6 +195,60 @@ describe('bad data', () => {
     expect(await orm.IngestRun.where({ tenantId, status: 'failed' }).all()).toMatchObject([
       { failureCode: 'missing_pages' },
     ]);
+  });
+
+  it('refuses an export whose rows are all or mostly unusable', async () => {
+    await ingest();
+    const before = await publishedRunId();
+    const broken = rows115.map(({ contact_prefs, ...row }) => ({ ...row, prefs: contact_prefs }));
+    const pageOf = (data: unknown[]): ExportInput => {
+      const input = onePage(data, '2026-12-23');
+      (input.memberPages[0] as { page_size: number }).page_size = 1000;
+      return input;
+    };
+    expect(await ingest(pageOf(broken))).toMatchObject({ failureCode: 'no_valid_rows' });
+    expect(await ingest(pageOf([]))).toMatchObject({ failureCode: 'no_valid_rows' });
+    const mostly = [...broken.slice(0, 40), ...rows115.slice(40)];
+    expect(await ingest(pageOf(mostly))).toMatchObject({ failureCode: 'too_many_rejects' });
+    expect(await publishedRunId()).toBe(before);
+  });
+
+  it('records a failed run when a file cannot be read, without quoting it', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'export-'));
+    await writeFile(join(dir, 'members_page_1.json'), '{"data":[{"last_name": Dunmore,');
+    const lines: string[] = [];
+    const log = createLogger('info', { write: (line) => void lines.push(line) });
+    const result = await runIngest({ db, logger: log }, tenantId, exportIn(dir));
+    expect(result).toMatchObject({ status: 'failed', failureCode: 'unreadable_file' });
+    expect(await orm.IngestRun.where({ tenantId, status: 'failed' }).all()).toHaveLength(1);
+    expect(lines.join('')).not.toContain('Dunmore');
+  });
+
+  it('records an unexpected error, and survives failing to record it', async () => {
+    const boom = () => Promise.reject(new Error('boom'));
+    expect(
+      await runIngest({ db, logger }, tenantId, { source: 'orchard', read: boom }),
+    ).toMatchObject({
+      status: 'failed',
+      failureCode: 'internal_error',
+    });
+    expect(
+      await orm.IngestRun.where({ tenantId, failureCode: 'internal_error' }).all(),
+    ).toHaveLength(1);
+
+    const closing = createTestDb();
+    const closeThenFail = async () => {
+      await closing.close();
+      throw new Error('database went away');
+    };
+    expect(
+      await runIngest({ db: closing, logger }, tenantId, {
+        source: 'orchard',
+        read: closeThenFail,
+      }),
+    ).toMatchObject({
+      status: 'failed',
+    });
   });
 
   it('counts claims for people it does not know', async () => {

@@ -120,6 +120,9 @@ export function parseClaim(payload: unknown, locator: string): Row<Claim> {
   };
 }
 
+const MIN_REJECTS = 10;
+const MAX_REJECT_SHARE = 0.2;
+
 /** Why an export cannot be trusted as a whole. Such a run changes nothing. */
 export type ExportProblem =
   | 'invalid_page'
@@ -129,6 +132,9 @@ export type ExportProblem =
   | 'conflicting_pages'
   | 'short_page'
   | 'future_snapshot'
+  | 'no_valid_rows'
+  | 'too_many_rejects'
+  | 'unreadable_file'
   | 'invalid_claims';
 
 export class ExportError extends Error {
@@ -166,11 +172,21 @@ export function checkPages(rawPages: readonly unknown[], now: Date): Page[] {
     pages.every((p, i) => p.page === i + 1 && p.total_pages === first.total_pages) &&
     pages.length === first.total_pages;
   if (!complete) throw new ExportError('missing_pages');
-  // Only the last page may be partly full. A short one earlier means rows were lost.
-  if (pages.slice(0, -1).some((p) => p.data.length !== p.page_size)) {
-    throw new ExportError('short_page');
-  }
+  // Only the last page may be partly full, and it exists because it has rows. Any
+  // other short page means rows were lost.
+  const isFull = (p: Page, i: number) =>
+    p.page_size === first.page_size &&
+    (i < pages.length - 1 ? p.data.length === p.page_size : i === 0 || p.data.length > 0);
+  if (!pages.every(isFull)) throw new ExportError('short_page');
   return pages;
+}
+
+/** A few bad rows are normal. Many at once mean the format changed, so trust none of it. */
+export function checkRejects(received: number, rejected: number): void {
+  if (rejected === received) throw new ExportError('no_valid_rows');
+  if (rejected >= MIN_REJECTS && rejected / received > MAX_REJECT_SHARE) {
+    throw new ExportError('too_many_rejects');
+  }
 }
 
 export function checkClaims(raw: unknown): unknown[] {

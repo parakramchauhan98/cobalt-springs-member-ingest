@@ -80,6 +80,8 @@ describe('page checks', () => {
     ['missing_pages', [page(1), page(2)]],
     ['short_page', [page(1), page(2, { data: ['x'] }), page(3)]],
     ['future_snapshot', [1, 2, 3].map((n) => page(n, { snapshot_date: '2026-12-30' }))],
+    ['short_page', [page(1), page(2), page(3, { data: [] })]],
+    ['short_page', [page(1), page(2, { page_size: 1, data: ['x'] }), page(3)]],
     ['mixed_snapshots', [page(1), page(2, { snapshot_date: '2026-12-23' }), page(3)]],
     ['conflicting_pages', [page(1), page(1, { data: ['a', 'b'] }), page(2), page(3)]],
   ])('refuses an export with %s', (code, pages) => {

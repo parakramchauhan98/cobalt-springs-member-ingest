@@ -44,6 +44,16 @@ export async function failRun(
   });
 }
 
+/** A run still going after this long has crashed. Real ones take seconds. */
+export const ABANDONED_AFTER_MS = 60 * 60 * 1000;
+
+/** Closes runs whose process died before it could record a result. */
+export async function closeAbandonedRuns(tx: Tx, tenantId: string, now: Date): Promise<void> {
+  await tx.orm.public.IngestRun.where({ tenantId, status: 'running' })
+    .where((r) => r.startedAt.lt(new Date(now.getTime() - ABANDONED_AFTER_MS)))
+    .updateAndCount({ status: 'failed', failureCode: 'abandoned', finishedAt: now });
+}
+
 /** Makes ingests for one tenant wait for each other. Held until the transaction ends. */
 export async function lockTenant(tx: Tx, tenantId: string): Promise<void> {
   const tenant = await tx.orm.public.Tenant.where({ id: tenantId }).forUpdate().first();
