@@ -1,0 +1,331 @@
+[
+  {
+    "id": "dropIndex.call_list_entries.call_list_entries_tenantId_idx_c93ed4f1",
+    "label": "Drop index \"call_list_entries_tenantId_idx_c93ed4f1\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "call_list_entries_tenantId_idx_c93ed4f1",
+        "table": "call_list_entries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"call_list_entries_tenantId_idx_c93ed4f1\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"call_list_entries_tenantId_idx_c93ed4f1\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"call_list_entries_tenantId_idx_c93ed4f1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"call_list_entries_tenantId_idx_c93ed4f1\"",
+        "sql": "DROP INDEX \"public\".\"call_list_entries_tenantId_idx_c93ed4f1\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"call_list_entries_tenantId_idx_c93ed4f1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"call_list_entries_tenantId_idx_c93ed4f1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"call_list_entries_tenantId_idx_c93ed4f1\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.golden_members.golden_members_tenantId_idx_c93ed4f1",
+    "label": "Drop index \"golden_members_tenantId_idx_c93ed4f1\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "golden_members_tenantId_idx_c93ed4f1",
+        "table": "golden_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"golden_members_tenantId_idx_c93ed4f1\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"golden_members_tenantId_idx_c93ed4f1\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"golden_members_tenantId_idx_c93ed4f1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"golden_members_tenantId_idx_c93ed4f1\"",
+        "sql": "DROP INDEX \"public\".\"golden_members_tenantId_idx_c93ed4f1\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"golden_members_tenantId_idx_c93ed4f1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"golden_members_tenantId_idx_c93ed4f1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"golden_members_tenantId_idx_c93ed4f1\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.ingest_runs.ingest_runs_tenantId_idx_c93ed4f1",
+    "label": "Drop index \"ingest_runs_tenantId_idx_c93ed4f1\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ingest_runs_tenantId_idx_c93ed4f1",
+        "table": "ingest_runs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ingest_runs_tenantId_idx_c93ed4f1\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ingest_runs_tenantId_idx_c93ed4f1\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"ingest_runs_tenantId_idx_c93ed4f1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"ingest_runs_tenantId_idx_c93ed4f1\"",
+        "sql": "DROP INDEX \"public\".\"ingest_runs_tenantId_idx_c93ed4f1\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ingest_runs_tenantId_idx_c93ed4f1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ingest_runs_tenantId_idx_c93ed4f1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ingest_runs_tenantId_idx_c93ed4f1\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.member_links.member_links_tenantId_idx_c93ed4f1",
+    "label": "Drop index \"member_links_tenantId_idx_c93ed4f1\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "member_links_tenantId_idx_c93ed4f1",
+        "table": "member_links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"member_links_tenantId_idx_c93ed4f1\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"member_links_tenantId_idx_c93ed4f1\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"member_links_tenantId_idx_c93ed4f1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"member_links_tenantId_idx_c93ed4f1\"",
+        "sql": "DROP INDEX \"public\".\"member_links_tenantId_idx_c93ed4f1\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"member_links_tenantId_idx_c93ed4f1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"member_links_tenantId_idx_c93ed4f1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"member_links_tenantId_idx_c93ed4f1\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.merge_reviews.merge_reviews_tenantId_idx_c93ed4f1",
+    "label": "Drop index \"merge_reviews_tenantId_idx_c93ed4f1\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "merge_reviews_tenantId_idx_c93ed4f1",
+        "table": "merge_reviews"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"merge_reviews_tenantId_idx_c93ed4f1\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"merge_reviews_tenantId_idx_c93ed4f1\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"merge_reviews_tenantId_idx_c93ed4f1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"merge_reviews_tenantId_idx_c93ed4f1\"",
+        "sql": "DROP INDEX \"public\".\"merge_reviews_tenantId_idx_c93ed4f1\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"merge_reviews_tenantId_idx_c93ed4f1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"merge_reviews_tenantId_idx_c93ed4f1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"merge_reviews_tenantId_idx_c93ed4f1\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.raw_records.raw_records_tenantId_idx_c93ed4f1",
+    "label": "Drop index \"raw_records_tenantId_idx_c93ed4f1\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "raw_records_tenantId_idx_c93ed4f1",
+        "table": "raw_records"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"raw_records_tenantId_idx_c93ed4f1\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"raw_records_tenantId_idx_c93ed4f1\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"raw_records_tenantId_idx_c93ed4f1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"raw_records_tenantId_idx_c93ed4f1\"",
+        "sql": "DROP INDEX \"public\".\"raw_records_tenantId_idx_c93ed4f1\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"raw_records_tenantId_idx_c93ed4f1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"raw_records_tenantId_idx_c93ed4f1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"raw_records_tenantId_idx_c93ed4f1\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.rejects.rejects_tenantId_idx_c93ed4f1",
+    "label": "Drop index \"rejects_tenantId_idx_c93ed4f1\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "rejects_tenantId_idx_c93ed4f1",
+        "table": "rejects"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"rejects_tenantId_idx_c93ed4f1\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"rejects_tenantId_idx_c93ed4f1\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"rejects_tenantId_idx_c93ed4f1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"rejects_tenantId_idx_c93ed4f1\"",
+        "sql": "DROP INDEX \"public\".\"rejects_tenantId_idx_c93ed4f1\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"rejects_tenantId_idx_c93ed4f1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"rejects_tenantId_idx_c93ed4f1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"rejects_tenantId_idx_c93ed4f1\""
+        }
+      }
+    ]
+  }
+]

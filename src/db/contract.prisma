@@ -23,6 +23,7 @@ model Tenant {
   @@map("tenants")
 }
 
+// Relations to Tenant set index: false where a key or index already starts with tenantId.
 model ApiKey {
   id       Int    @id @default(autoincrement())
   tenantId String
@@ -44,7 +45,7 @@ model IngestRun {
   finishedAt   DateTime?
   failureCode  String?
   stats        Json(storage: jsonb)
-  tenant       Tenant    @relation(fields: [tenantId], references: [id])
+  tenant       Tenant    @relation(fields: [tenantId], references: [id], index: false)
 
   @@index([tenantId, sort(startedAt, Desc)])
   @@map("ingest_runs")
@@ -61,7 +62,7 @@ model RawRecord {
   contentHash String
   payload     Json(storage: jsonb)
   firstRunId  Uuid
-  tenant      Tenant               @relation(fields: [tenantId], references: [id])
+  tenant      Tenant               @relation(fields: [tenantId], references: [id], index: false)
 
   // The idempotency guarantee: the same content can only be stored once.
   @@unique([tenantId, source, kind, recordKey, observedOn, contentHash])
@@ -79,7 +80,7 @@ model Reject {
   payload     Json(storage: jsonb)
   firstRunId  Uuid
   createdAt   DateTime             @default(now())
-  tenant      Tenant               @relation(fields: [tenantId], references: [id])
+  tenant      Tenant               @relation(fields: [tenantId], references: [id], index: false)
 
   @@unique([tenantId, source, kind, contentHash])
   @@map("rejects")
@@ -109,7 +110,7 @@ model GoldenMember {
   exclusion          String?
   flags              String[]
   provenance         Json(storage: jsonb)
-  tenant             Tenant               @relation(fields: [tenantId], references: [id])
+  tenant             Tenant               @relation(fields: [tenantId], references: [id], index: false)
 
   @@id([tenantId, goldenId])
   @@index([tenantId, careManagerKey, goldenId])
@@ -121,7 +122,7 @@ model MemberLink {
   tenantId String
   mbrId    String
   goldenId Uuid
-  tenant   Tenant @relation(fields: [tenantId], references: [id])
+  tenant   Tenant @relation(fields: [tenantId], references: [id], index: false)
 
   @@id([tenantId, mbrId])
   @@index([tenantId, goldenId])
@@ -133,7 +134,7 @@ model MergeReview {
   mbrIdA   String
   mbrIdB   String
   reason   String
-  tenant   Tenant @relation(fields: [tenantId], references: [id])
+  tenant   Tenant @relation(fields: [tenantId], references: [id], index: false)
 
   @@id([tenantId, mbrIdA, mbrIdB])
   @@map("merge_reviews")
@@ -146,7 +147,7 @@ model CallListEntry {
   rank           Int
   goldenId       Uuid
   reasons        String[]
-  tenant         Tenant   @relation(fields: [tenantId], references: [id])
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], index: false)
 
   @@id([tenantId, runId, careManagerKey, rank])
   @@map("call_list_entries")

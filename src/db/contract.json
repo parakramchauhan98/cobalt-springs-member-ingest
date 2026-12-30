@@ -1260,9 +1260,6 @@
               },
               "foreignKeys": [
                 {
-                  "index": {
-                    "name": "call_list_entries_tenantId_idx_c93ed4f1"
-                  },
                   "source": {
                     "columns": [
                       "tenantId"
@@ -1279,16 +1276,7 @@
                   }
                 }
               ],
-              "indexes": [
-                {
-                  "columns": [
-                    "tenantId"
-                  ],
-                  "name": "call_list_entries_tenantId_idx_c93ed4f1",
-                  "prefix": "call_list_entries_tenantId_idx",
-                  "unique": false
-                }
-              ],
+              "indexes": [],
               "primaryKey": {
                 "columns": [
                   "tenantId",
@@ -1435,9 +1423,6 @@
               },
               "foreignKeys": [
                 {
-                  "index": {
-                    "name": "golden_members_tenantId_idx_c93ed4f1"
-                  },
                   "source": {
                     "columns": [
                       "tenantId"
@@ -1463,14 +1448,6 @@
                   ],
                   "name": "golden_members_tenantId_careManagerKey_goldenId_idx_a19f5b1b",
                   "prefix": "golden_members_tenantId_careManagerKey_goldenId_idx",
-                  "unique": false
-                },
-                {
-                  "columns": [
-                    "tenantId"
-                  ],
-                  "name": "golden_members_tenantId_idx_c93ed4f1",
-                  "prefix": "golden_members_tenantId_idx",
                   "unique": false
                 },
                 {
@@ -1548,9 +1525,6 @@
               },
               "foreignKeys": [
                 {
-                  "index": {
-                    "name": "ingest_runs_tenantId_idx_c93ed4f1"
-                  },
                   "source": {
                     "columns": [
                       "tenantId"
@@ -1568,14 +1542,6 @@
                 }
               ],
               "indexes": [
-                {
-                  "columns": [
-                    "tenantId"
-                  ],
-                  "name": "ingest_runs_tenantId_idx_c93ed4f1",
-                  "prefix": "ingest_runs_tenantId_idx",
-                  "unique": false
-                },
                 {
                   "columns": [
                     "tenantId",
@@ -1616,9 +1582,6 @@
               },
               "foreignKeys": [
                 {
-                  "index": {
-                    "name": "member_links_tenantId_idx_c93ed4f1"
-                  },
                   "source": {
                     "columns": [
                       "tenantId"
@@ -1643,14 +1606,6 @@
                   ],
                   "name": "member_links_tenantId_goldenId_idx_91a39a6c",
                   "prefix": "member_links_tenantId_goldenId_idx",
-                  "unique": false
-                },
-                {
-                  "columns": [
-                    "tenantId"
-                  ],
-                  "name": "member_links_tenantId_idx_c93ed4f1",
-                  "prefix": "member_links_tenantId_idx",
                   "unique": false
                 }
               ],
@@ -1687,9 +1642,6 @@
               },
               "foreignKeys": [
                 {
-                  "index": {
-                    "name": "merge_reviews_tenantId_idx_c93ed4f1"
-                  },
                   "source": {
                     "columns": [
                       "tenantId"
@@ -1706,16 +1658,7 @@
                   }
                 }
               ],
-              "indexes": [
-                {
-                  "columns": [
-                    "tenantId"
-                  ],
-                  "name": "merge_reviews_tenantId_idx_c93ed4f1",
-                  "prefix": "merge_reviews_tenantId_idx",
-                  "unique": false
-                }
-              ],
+              "indexes": [],
               "primaryKey": {
                 "columns": [
                   "tenantId",
@@ -1779,9 +1722,6 @@
               },
               "foreignKeys": [
                 {
-                  "index": {
-                    "name": "raw_records_tenantId_idx_c93ed4f1"
-                  },
                   "source": {
                     "columns": [
                       "tenantId"
@@ -1798,16 +1738,7 @@
                   }
                 }
               ],
-              "indexes": [
-                {
-                  "columns": [
-                    "tenantId"
-                  ],
-                  "name": "raw_records_tenantId_idx_c93ed4f1",
-                  "prefix": "raw_records_tenantId_idx",
-                  "unique": false
-                }
-              ],
+              "indexes": [],
               "primaryKey": {
                 "columns": [
                   "id"
@@ -1892,9 +1823,6 @@
               },
               "foreignKeys": [
                 {
-                  "index": {
-                    "name": "rejects_tenantId_idx_c93ed4f1"
-                  },
                   "source": {
                     "columns": [
                       "tenantId"
@@ -1911,16 +1839,7 @@
                   }
                 }
               ],
-              "indexes": [
-                {
-                  "columns": [
-                    "tenantId"
-                  ],
-                  "name": "rejects_tenantId_idx_c93ed4f1",
-                  "prefix": "rejects_tenantId_idx",
-                  "unique": false
-                }
-              ],
+              "indexes": [],
               "primaryKey": {
                 "columns": [
                   "id"
@@ -1982,7 +1901,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "2b3d3e7dbfa968186523464cfab3b911ca3261b23e49cd59581c3f4d1aeff41f"
+    "storageHash": "31a16005a0e212ce11cb8ba096f62e51f47a4fa95d3cea1ffc1b7445e56e38e5"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",

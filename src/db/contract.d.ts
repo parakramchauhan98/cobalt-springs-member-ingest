@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'2b3d3e7dbfa968186523464cfab3b911ca3261b23e49cd59581c3f4d1aeff41f'>;
+  StorageHashBase<'31a16005a0e212ce11cb8ba096f62e51f47a4fa95d3cea1ffc1b7445e56e38e5'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
@@ -578,14 +578,7 @@ type ContractBase = Omit<
                 readonly columns: readonly ['tenantId', 'runId', 'careManagerKey', 'rank'];
               };
               uniques: readonly [];
-              indexes: readonly [
-                {
-                  readonly name: 'call_list_entries_tenantId_idx_c93ed4f1';
-                  readonly prefix: 'call_list_entries_tenantId_idx';
-                  readonly columns: readonly ['tenantId'];
-                  readonly unique: false;
-                },
-              ];
+              indexes: readonly [];
               foreignKeys: readonly [
                 {
                   readonly source: {
@@ -747,12 +740,6 @@ type ContractBase = Omit<
                   readonly unique: false;
                 },
                 {
-                  readonly name: 'golden_members_tenantId_idx_c93ed4f1';
-                  readonly prefix: 'golden_members_tenantId_idx';
-                  readonly columns: readonly ['tenantId'];
-                  readonly unique: false;
-                },
-                {
                   readonly name: 'golden_members_tenantId_lastNameKey_goldenId_idx_333db0f4';
                   readonly prefix: 'golden_members_tenantId_lastNameKey_goldenId_idx';
                   readonly columns: readonly ['tenantId', 'lastNameKey', 'goldenId'];
@@ -837,12 +824,6 @@ type ContractBase = Omit<
               uniques: readonly [];
               indexes: readonly [
                 {
-                  readonly name: 'ingest_runs_tenantId_idx_c93ed4f1';
-                  readonly prefix: 'ingest_runs_tenantId_idx';
-                  readonly columns: readonly ['tenantId'];
-                  readonly unique: false;
-                },
-                {
                   readonly name: 'ingest_runs_tenantId_startedAt_idx_ca7d38f3';
                   readonly prefix: 'ingest_runs_tenantId_startedAt_idx';
                   readonly columns: readonly [
@@ -897,12 +878,6 @@ type ContractBase = Omit<
                   readonly columns: readonly ['tenantId', 'goldenId'];
                   readonly unique: false;
                 },
-                {
-                  readonly name: 'member_links_tenantId_idx_c93ed4f1';
-                  readonly prefix: 'member_links_tenantId_idx';
-                  readonly columns: readonly ['tenantId'];
-                  readonly unique: false;
-                },
               ];
               foreignKeys: readonly [
                 {
@@ -948,14 +923,7 @@ type ContractBase = Omit<
               };
               primaryKey: { readonly columns: readonly ['tenantId', 'mbrIdA', 'mbrIdB'] };
               uniques: readonly [];
-              indexes: readonly [
-                {
-                  readonly name: 'merge_reviews_tenantId_idx_c93ed4f1';
-                  readonly prefix: 'merge_reviews_tenantId_idx';
-                  readonly columns: readonly ['tenantId'];
-                  readonly unique: false;
-                },
-              ];
+              indexes: readonly [];
               foreignKeys: readonly [
                 {
                   readonly source: {
@@ -1045,14 +1013,7 @@ type ContractBase = Omit<
                   ];
                 },
               ];
-              indexes: readonly [
-                {
-                  readonly name: 'raw_records_tenantId_idx_c93ed4f1';
-                  readonly prefix: 'raw_records_tenantId_idx';
-                  readonly columns: readonly ['tenantId'];
-                  readonly unique: false;
-                },
-              ];
+              indexes: readonly [];
               foreignKeys: readonly [
                 {
                   readonly source: {
@@ -1141,14 +1102,7 @@ type ContractBase = Omit<
               uniques: readonly [
                 { readonly columns: readonly ['tenantId', 'source', 'kind', 'contentHash'] },
               ];
-              indexes: readonly [
-                {
-                  readonly name: 'rejects_tenantId_idx_c93ed4f1';
-                  readonly prefix: 'rejects_tenantId_idx';
-                  readonly columns: readonly ['tenantId'];
-                  readonly unique: false;
-                },
-              ];
+              indexes: readonly [];
               foreignKeys: readonly [
                 {
                   readonly source: {
