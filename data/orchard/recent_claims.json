@@ -1,0 +1,60 @@
+{
+ "data": [
+  {
+   "mbr_id": "SYN-M-929989",
+   "code": "FLU",
+   "service_date": "2026-11-02",
+   "received_date": "2026-12-12",
+   "note": "informational"
+  },
+  {
+   "mbr_id": "SYN-M-521874",
+   "code": "BCS-E",
+   "service_date": "2026-12-24",
+   "received_date": "2026-12-25",
+   "note": "closes_gap"
+  },
+  {
+   "mbr_id": "SYN-M-565262",
+   "code": "FLU",
+   "service_date": "2026-11-29",
+   "received_date": "2026-12-17",
+   "note": "informational"
+  },
+  {
+   "mbr_id": "SYN-M-119593",
+   "code": "BCS-E",
+   "service_date": "2026-12-26",
+   "received_date": "2026-12-27",
+   "note": "closes_gap"
+  },
+  {
+   "mbr_id": "SYN-M-931798",
+   "code": "COL-E",
+   "service_date": "2026-12-25",
+   "received_date": "2026-12-28",
+   "note": "closes_gap"
+  },
+  {
+   "mbr_id": "SYN-M-515319",
+   "code": "AWV",
+   "service_date": "2026-10-23",
+   "received_date": "2026-12-16",
+   "note": "informational"
+  },
+  {
+   "mbr_id": "SYN-M-837314",
+   "code": "AWV",
+   "service_date": "2026-11-03",
+   "received_date": "2026-12-20",
+   "note": "informational"
+  },
+  {
+   "mbr_id": "SYN-M-696428",
+   "code": "COL-E",
+   "service_date": "2026-12-26",
+   "received_date": "2026-12-28",
+   "note": "closes_gap"
+  }
+ ]
+}

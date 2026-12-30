@@ -1,0 +1,562 @@
+{
+ "snapshot_date": "2026-12-22",
+ "page": 1,
+ "page_size": 25,
+ "total_pages": 5,
+ "next_page": "/v1/members?page=2",
+ "data": [
+  {
+   "mbr_id": "SYN-M-904442",
+   "first_name": "Patricia",
+   "last_name": "Mayfield",
+   "sex": "M",
+   "birth_year": 1943,
+   "preferred_language": "en",
+   "phone": "(816) 555-0180",
+   "care_manager": "Jackson D.",
+   "risk_tier": 2,
+   "open_gaps": [
+    "BCS-E"
+   ],
+   "last_contact_at": null,
+   "last_contact_outcome": null,
+   "contact_prefs": {
+    "phone": true,
+    "sms": false,
+    "do_not_contact": false
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-541420",
+   "first_name": "Hiroshi",
+   "last_name": "Thibodeaux",
+   "sex": "F",
+   "birth_year": 1959,
+   "preferred_language": "en",
+   "phone": "(816) 555-0190",
+   "care_manager": "Farouk S.",
+   "risk_tier": 2,
+   "open_gaps": [
+    "BCS-E"
+   ],
+   "last_contact_at": "2026-10-23T16:33:00Z",
+   "last_contact_outcome": "voicemail",
+   "contact_prefs": {
+    "phone": true,
+    "sms": false,
+    "do_not_contact": false
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-225383",
+   "first_name": "Yolanda",
+   "last_name": "Nakashima",
+   "sex": "M",
+   "birth_year": 1977,
+   "preferred_language": "en",
+   "phone": "(816) 555-0123",
+   "care_manager": "Chandra P.",
+   "risk_tier": 2,
+   "open_gaps": [
+    "COL-E"
+   ],
+   "last_contact_at": null,
+   "last_contact_outcome": null,
+   "contact_prefs": {
+    "phone": false,
+    "sms": true,
+    "do_not_contact": true
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-700390",
+   "first_name": "Curtis",
+   "last_name": "Cordova",
+   "sex": "M",
+   "birth_year": 1954,
+   "preferred_language": "en",
+   "phone": "(816) 555-0147",
+   "care_manager": "Chandra P.",
+   "risk_tier": 2,
+   "open_gaps": [
+    "COL-E"
+   ],
+   "last_contact_at": null,
+   "last_contact_outcome": null,
+   "contact_prefs": {
+    "phone": true,
+    "sms": true,
+    "do_not_contact": false
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-264625",
+   "first_name": "Rosa",
+   "last_name": "Whitcomb",
+   "sex": "F",
+   "birth_year": 1977,
+   "preferred_language": "en",
+   "phone": "(816) 555-0190",
+   "care_manager": "Jackson D.",
+   "risk_tier": 1,
+   "open_gaps": [
+    "COL-E"
+   ],
+   "last_contact_at": "2026-11-18T20:30:00Z",
+   "last_contact_outcome": "wrong_number",
+   "contact_prefs": {
+    "phone": true,
+    "sms": false,
+    "do_not_contact": false
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-136625",
+   "first_name": "Harold",
+   "last_name": "Zamora",
+   "sex": "F",
+   "birth_year": 1956,
+   "preferred_language": "en",
+   "phone": "(816) 555-0168",
+   "care_manager": "Farouk S.",
+   "risk_tier": 2,
+   "open_gaps": [
+    "BCS-E"
+   ],
+   "last_contact_at": "2026-08-29T20:58:00Z",
+   "last_contact_outcome": "reached",
+   "contact_prefs": {
+    "phone": true,
+    "sms": false,
+    "do_not_contact": false
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-507230",
+   "first_name": "Esperanza",
+   "last_name": "Whitcomb",
+   "sex": "M",
+   "birth_year": 1971,
+   "preferred_language": "en",
+   "phone": "(816) 555-0106",
+   "care_manager": "Chandra P.",
+   "risk_tier": 4,
+   "open_gaps": [
+    "COL-E"
+   ],
+   "last_contact_at": "2026-09-25T21:24:00Z",
+   "last_contact_outcome": "reached",
+   "contact_prefs": {
+    "phone": true,
+    "sms": true,
+    "do_not_contact": false
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-486118",
+   "first_name": "Francisco",
+   "last_name": "Quinones",
+   "sex": "M",
+   "birth_year": 1977,
+   "preferred_language": "en",
+   "phone": "(816) 555-0130",
+   "care_manager": "Jackson D.",
+   "risk_tier": 1,
+   "open_gaps": [
+    "COL-E"
+   ],
+   "last_contact_at": "2026-09-06T18:05:00Z",
+   "last_contact_outcome": "no_answer",
+   "contact_prefs": {
+    "phone": false,
+    "sms": false,
+    "do_not_contact": true
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-268405",
+   "first_name": "Katherine",
+   "last_name": "Ibarra",
+   "sex": "F",
+   "birth_year": 1966,
+   "preferred_language": "en",
+   "phone": "(816) 555-0152",
+   "care_manager": "Farouk S.",
+   "risk_tier": 3,
+   "open_gaps": [
+    "COL-E",
+    "BCS-E"
+   ],
+   "last_contact_at": "2026-09-27T19:42:00Z",
+   "last_contact_outcome": "no_answer",
+   "contact_prefs": {
+    "phone": true,
+    "sms": false,
+    "do_not_contact": false
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-841185",
+   "first_name": "Yolanda",
+   "last_name": "Whitcomb",
+   "sex": "F",
+   "birth_year": 1978,
+   "preferred_language": "en",
+   "phone": "(816) 555-0111",
+   "care_manager": "Farouk S.",
+   "risk_tier": 3,
+   "open_gaps": [
+    "COL-E"
+   ],
+   "last_contact_at": "2026-11-11T15:11:00Z",
+   "last_contact_outcome": "wrong_number",
+   "contact_prefs": {
+    "phone": true,
+    "sms": false,
+    "do_not_contact": false
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-785906",
+   "first_name": "Ana",
+   "last_name": "Oyelaran",
+   "sex": "F",
+   "birth_year": 1942,
+   "preferred_language": "es",
+   "phone": "(816) 555-0146",
+   "care_manager": "Chandra P.",
+   "risk_tier": 2,
+   "open_gaps": [
+    "BCS-E"
+   ],
+   "last_contact_at": null,
+   "last_contact_outcome": null,
+   "contact_prefs": {
+    "phone": true,
+    "sms": true,
+    "do_not_contact": false
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-960037",
+   "first_name": "Ophelia",
+   "last_name": "Lomeli",
+   "sex": "M",
+   "birth_year": 1974,
+   "preferred_language": "en",
+   "phone": "(816) 555-0125",
+   "care_manager": "Farouk S.",
+   "risk_tier": 4,
+   "open_gaps": [
+    "COL-E"
+   ],
+   "last_contact_at": "2026-09-17T22:58:00Z",
+   "last_contact_outcome": "no_answer",
+   "contact_prefs": {
+    "phone": true,
+    "sms": false,
+    "do_not_contact": false
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-049660",
+   "first_name": "Gloria",
+   "last_name": "Bautista",
+   "sex": "F",
+   "birth_year": 1948,
+   "preferred_language": "en",
+   "phone": "(816) 555-0140",
+   "care_manager": "Jackson D.",
+   "risk_tier": 2,
+   "open_gaps": [
+    "BCS-E"
+   ],
+   "last_contact_at": null,
+   "last_contact_outcome": null,
+   "contact_prefs": {
+    "phone": true,
+    "sms": true,
+    "do_not_contact": false
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-552613",
+   "first_name": "Darnell",
+   "last_name": "Underhill",
+   "sex": "F",
+   "birth_year": 1978,
+   "preferred_language": "en",
+   "phone": "(816) 555-0120",
+   "care_manager": "Jackson D.",
+   "risk_tier": 3,
+   "open_gaps": [
+    "COL-E"
+   ],
+   "last_contact_at": "2026-12-18T15:45:00Z",
+   "last_contact_outcome": "reached",
+   "contact_prefs": {
+    "phone": true,
+    "sms": true,
+    "do_not_contact": false
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-739724",
+   "first_name": "Mei-Ling",
+   "last_name": "Castellano",
+   "sex": "M",
+   "birth_year": 1954,
+   "preferred_language": "en",
+   "phone": "(816) 555-0151",
+   "care_manager": "Chandra P.",
+   "risk_tier": 2,
+   "open_gaps": [
+    "COL-E"
+   ],
+   "last_contact_at": "2026-09-16T22:38:00Z",
+   "last_contact_outcome": "voicemail",
+   "contact_prefs": {
+    "phone": true,
+    "sms": true,
+    "do_not_contact": false
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-887712",
+   "first_name": "Malik",
+   "last_name": "Montalvo",
+   "sex": "F",
+   "birth_year": 1980,
+   "preferred_language": "en",
+   "phone": "(816) 555-0168",
+   "care_manager": "Farouk S.",
+   "risk_tier": 1,
+   "open_gaps": [
+    "COL-E"
+   ],
+   "last_contact_at": "2026-09-24T15:36:00Z",
+   "last_contact_outcome": "voicemail",
+   "contact_prefs": {
+    "phone": true,
+    "sms": false,
+    "do_not_contact": false
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-125586",
+   "first_name": "Katherine",
+   "last_name": "Rasmussen",
+   "sex": "M",
+   "birth_year": 1961,
+   "preferred_language": "es",
+   "phone": "(816) 555-0179",
+   "care_manager": "Huang J.",
+   "risk_tier": 1,
+   "open_gaps": [
+    "COL-E"
+   ],
+   "last_contact_at": null,
+   "last_contact_outcome": null,
+   "contact_prefs": {
+    "phone": true,
+    "sms": false,
+    "do_not_contact": false
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-901051",
+   "first_name": "Ophelia",
+   "last_name": "Rasmussen",
+   "sex": "F",
+   "birth_year": 1955,
+   "preferred_language": "en",
+   "phone": "(816) 555-0120",
+   "care_manager": "Ito M.",
+   "risk_tier": 2,
+   "open_gaps": [
+    "BCS-E",
+    "COL-E"
+   ],
+   "last_contact_at": "2026-10-09T20:20:00Z",
+   "last_contact_outcome": "voicemail",
+   "contact_prefs": {
+    "phone": false,
+    "sms": false,
+    "do_not_contact": true
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-771409",
+   "first_name": "Nadine",
+   "last_name": "Lindgren",
+   "sex": "F",
+   "birth_year": 1964,
+   "preferred_language": "en",
+   "phone": "(816) 555-0186",
+   "care_manager": "Chandra P.",
+   "risk_tier": 3,
+   "open_gaps": [
+    "COL-E",
+    "BCS-E"
+   ],
+   "last_contact_at": "2026-08-24T18:51:00Z",
+   "last_contact_outcome": "voicemail",
+   "contact_prefs": {
+    "phone": true,
+    "sms": true,
+    "do_not_contact": false
+   },
+   "deceased_date": "2026-11-25"
+  },
+  {
+   "mbr_id": "SYN-M-043280",
+   "first_name": "Gloria",
+   "last_name": "Ellsworth",
+   "sex": "F",
+   "birth_year": 1966,
+   "preferred_language": "vi",
+   "phone": "(816) 555-0103",
+   "care_manager": "Ito M.",
+   "risk_tier": 2,
+   "open_gaps": [
+    "COL-E"
+   ],
+   "last_contact_at": "2026-11-18T17:52:00Z",
+   "last_contact_outcome": "voicemail",
+   "contact_prefs": {
+    "phone": true,
+    "sms": false,
+    "do_not_contact": false
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-216635",
+   "first_name": "Francisco",
+   "last_name": "Zamora",
+   "sex": "F",
+   "birth_year": 1944,
+   "preferred_language": "en",
+   "phone": "(816) 555-0159",
+   "care_manager": "Farouk S.",
+   "risk_tier": 3,
+   "open_gaps": [
+    "BCS-E"
+   ],
+   "last_contact_at": "2026-10-07T16:52:00Z",
+   "last_contact_outcome": "reached",
+   "contact_prefs": {
+    "phone": true,
+    "sms": false,
+    "do_not_contact": false
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-448821",
+   "first_name": "Robert",
+   "last_name": "Cordova",
+   "sex": "F",
+   "birth_year": 1944,
+   "preferred_language": "en",
+   "phone": "(816) 555-0179",
+   "care_manager": "Jackson D.",
+   "risk_tier": 3,
+   "open_gaps": [
+    "BCS-E"
+   ],
+   "last_contact_at": "2026-09-03T19:21:00Z",
+   "last_contact_outcome": "voicemail",
+   "contact_prefs": {
+    "phone": true,
+    "sms": false,
+    "do_not_contact": true
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-523442",
+   "first_name": "Katherine",
+   "last_name": "Whitcomb",
+   "sex": "M",
+   "birth_year": 1954,
+   "preferred_language": "en",
+   "phone": "(816) 555-0143",
+   "care_manager": "Jackson D.",
+   "risk_tier": 2,
+   "open_gaps": [
+    "COL-E"
+   ],
+   "last_contact_at": "2026-10-13T15:52:00Z",
+   "last_contact_outcome": "no_answer",
+   "contact_prefs": {
+    "phone": true,
+    "sms": false,
+    "do_not_contact": false
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-846734",
+   "first_name": "Gloria",
+   "last_name": "Delacroix",
+   "sex": "M",
+   "birth_year": 1956,
+   "preferred_language": "en",
+   "phone": "(816) 555-0162",
+   "care_manager": "Ito M.",
+   "risk_tier": 1,
+   "open_gaps": [
+    "COL-E"
+   ],
+   "last_contact_at": "2026-09-27T20:47:00Z",
+   "last_contact_outcome": "voicemail",
+   "contact_prefs": {
+    "phone": true,
+    "sms": false,
+    "do_not_contact": false
+   },
+   "deceased_date": null
+  },
+  {
+   "mbr_id": "SYN-M-565262",
+   "first_name": "Ana",
+   "last_name": "Ashby",
+   "sex": "M",
+   "birth_year": 1959,
+   "preferred_language": "en",
+   "phone": "(816) 555-0154",
+   "care_manager": "Chandra P.",
+   "risk_tier": 3,
+   "open_gaps": [
+    "COL-E"
+   ],
+   "last_contact_at": "2026-10-06T22:29:00Z",
+   "last_contact_outcome": "voicemail",
+   "contact_prefs": {
+    "phone": true,
+    "sms": true,
+    "do_not_contact": true
+   },
+   "deceased_date": null
+  }
+ ]
+}
