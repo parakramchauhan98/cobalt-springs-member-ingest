@@ -1,7 +1,19 @@
 import { z } from 'zod';
 
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
+/** Patient data must not cross a network unencrypted, or to an unverified server. */
+function isSafeDatabaseUrl(value: string): boolean {
+  const url = URL.canParse(value) ? new URL(value) : null;
+  if (!url || !/^postgres(ql)?:$/.test(url.protocol)) return false;
+  if (LOCAL_HOSTS.includes(url.hostname)) return true;
+  return url.searchParams.getAll('sslmode').join() === 'verify-full';
+}
+
 const EnvSchema = z.object({
-  DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, 'must be a postgres:// URL'),
+  DATABASE_URL: z.string().refine(isSafeDatabaseUrl, {
+    params: { hint: 'must be a postgres:// URL with sslmode=verify-full' },
+  }),
   PORT: z.coerce.number().int().positive().default(3000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'silent']).default('info'),
   TENANT_ID: z
@@ -10,6 +22,7 @@ const EnvSchema = z.object({
     .default('cobalt-springs'),
   TENANT_NAME: z.string().min(1).default('Cobalt Springs Accountable Care Network'),
   STALE_AFTER_HOURS: z.coerce.number().positive().default(26),
+  STALE_SNAPSHOT_DAYS: z.coerce.number().positive().default(14),
 });
 
 export type Config = z.infer<typeof EnvSchema>;
@@ -20,7 +33,10 @@ export function parseEnv<T>(schema: z.ZodType<T>, env: NodeJS.ProcessEnv): T {
   const present = Object.fromEntries(Object.entries(env).filter(([, value]) => value !== ''));
   const result = schema.safeParse(present);
   if (result.success) return result.data;
-  const names = result.error.issues.map((i) => `${i.path.join('.')} (${i.code})`);
+  const names = result.error.issues.map((i) => {
+    const hint = i.code === 'custom' ? i.params?.hint : i.code;
+    return `${i.path.join('.')} (${hint})`;
+  });
   throw new Error(`Invalid environment: ${[...new Set(names)].join(', ')}`);
 }
 

@@ -8,6 +8,14 @@ const logger = createLogger(config.LOG_LEVEL);
 const db = createDb(config.DATABASE_URL);
 const app = buildServer({ db, config, logger });
 
+// Node would print the error's message, which can hold patient data.
+for (const event of ['uncaughtException', 'unhandledRejection'] as const) {
+  process.on(event, (error) => {
+    logger.fatal({ err: error }, event);
+    process.exit(1);
+  });
+}
+
 async function shutdown(signal: string): Promise<void> {
   logger.info({ signal }, 'shutting down');
   await app.close();
