@@ -42,6 +42,9 @@ It feeds the README's assumptions, data issues, cuts and AI-usage note.
 | B13 | A possible duplicate is held only if its counterpart is opted out or deceased; otherwise both stay callable, flagged | The plan held every pair, but that would drop real twins from the list and miss their gaps | AI | proposed |
 | B14 | A tie on event time is broken by the lowest vendor ID | Any fixed rule works, as long as arrival order cannot change it | AI | proposed |
 | B15 | Separate read and admin keys | The quality agent should not be able to load data | AI | proposed |
+| B16 | Hold a member whose newest row was refused, until a later valid row arrives | The refused row may be the one that says they opted out or died | AI, from security review | proposed |
+| B17 | Hold a member who once matched an opted-out or deceased record and no longer does | A changed phone number must not undo an opt-out | AI, from security review | proposed |
+| B18 | Accept one source only | The same vendor ID from two sources would be treated as one person | AI, from security review | proposed |
 
 ### Call list check (B11)
 
@@ -94,3 +97,6 @@ _Add an entry whenever the Engineer changes a proposal or a test catches a bug i
 
 - Stage 1 note said shared phones go to review. The data showed this would block all three real merges. Replaced by B4.
 - AI proposed Python and FastAPI. The Engineer chose Prisma, which moved the stack to TypeScript.
+- **Security review of the AI-written code found four ways an opted-out member could reach a call list**, each on a run that looked successful: a refused row hid the opt-out; an export dated in the future outranked it; a changed phone number split a merged pair; two sources shared a vendor ID. All 114 tests passed at the time. Each now has a regression test in `test/safety.test.ts`.
+- The same review found a slow loop in matching (5,000 people took seconds), one bad character failing a whole export, and the command line printing patient data when a file was malformed. All fixed and tested.
+- While writing the call list, AI code would have ended a list early if someone was hidden mid-page. Caught on re-reading, before commit, and tested.

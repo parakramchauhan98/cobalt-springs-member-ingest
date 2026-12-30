@@ -16,7 +16,7 @@ files → check pages → raw records → merge → policies → ranked lists �
 You need Node 22.24 or later and Postgres 16.
 
 ```bash
-cp .env.example .env    # set DATABASE_URL and two different keys
+cp .env.example .env    # set DATABASE_URL and two keys from: openssl rand -hex 32
 npm ci
 npm run release         # migrate, create the tenant and keys, load data/orchard
 npm start
@@ -42,7 +42,7 @@ Send `Authorization: Bearer <key>`. The key decides the tenant. Admin routes nee
 | `POST /v1/members/search` `{"careManager", "lastName", "callable", "limit", "cursor"}` | Search that includes a name |
 | `POST /v1/members/lookup` `{"mbrId"}` | Look up by vendor ID |
 | `GET /v1/members/{goldenId}` | Look up by golden ID |
-| `POST /v1/admin/ingest-runs` | Load an export. With no body, reloads the bundled files |
+| `POST /v1/admin/ingest-runs` `{"memberPages", "claims"}` | Load an export. Send `{"bundled": true}` to reload the supplied files |
 | `GET /v1/admin/status`, `GET /v1/admin/merge-reviews` | Runs, counts, rejects, possible duplicates |
 | `GET /admin` | Status page. In a browser, enter the admin key as the password |
 | `GET /healthz`, `GET /readyz` | Process is up; database is ready. No key needed |
@@ -55,7 +55,7 @@ Each rule is one file in [`src/domain/policies`](src/domain/policies), with its 
 
 - **Same person:** same last name, birth year and phone, and first names that match or are known nicknames, and no conflict in sex. Otherwise the records stay apart and go to review.
 - **Which value wins:** the newest event time, never the last to arrive. On a tie, every open gap is kept.
-- **Who may be called:** nobody who is deceased or opted out in any record. There is no override.
+- **Who may be called:** nobody who is deceased or opted out in any record. There is no override. Anyone whose status is uncertain is held for review, such as when their latest row was refused.
 - **Open gaps:** a claim for the same person and measure closes a gap if its service date is after the snapshot.
 - **Order:** risk tier, then number of open gaps, then longest since contact.
 
@@ -69,6 +69,8 @@ Each rule is one file in [`src/domain/policies`](src/domain/policies), with its 
 | Someone missing from a newer export stays on the list, flagged | A missed gap costs more than an extra call | Daniel |
 | A record can opt back in only by saying so in a newer export | It is an explicit answer, not missing data | Nadia |
 | If a possible duplicate is opted out or deceased, both are held | We might be calling the person who opted out | Nadia |
+| A record that once matched an opted-out one is held if they later separate | We can't tell whose opt-out it was | Nadia |
+| A snapshot older than 14 days makes the list stale | The vendor's export schedule is unknown | Daniel |
 | The vendor's gap status is right, apart from newer claims | It knows screening history that we don't | Daniel |
 
 ## Data issues found
@@ -88,10 +90,12 @@ Each rule is one file in [`src/domain/policies`](src/domain/policies), with its 
 
 ## What I cut
 
+- **More than one source.** Vendor IDs are only unique within a source, so only `orchard` is accepted. A second source needs the source added to the record and link keys.
 - **A nightly scheduler.** Each deployment loads the bundled files. In production, a scheduled job would run `npm run ingest` with fresh ones. Until then, the list is marked stale 26 hours after the last run.
 - **Fetching from the vendor API.** The brief supplies files. Paging checks are already in place for a fetcher.
 - **A screen for resolving merge reviews.** They are listed, not actioned.
-- **User accounts and a stored access audit.** There is one key per role, and requests are logged by tenant and role.
+- **User accounts, rate limits and a stored access audit.** There is one key per role, and requests are logged by tenant and role, not by which member was read.
+- **Row-level security in Postgres.** Tenant filtering is in the code and tested. A real deployment should also enforce it in the database, with a separate runtime role.
 
 ## Scaling to 5M records per tenant
 
