@@ -38,6 +38,7 @@ Send `Authorization: Bearer <key>`. The key decides the tenant. Admin routes nee
 |---|---|
 | `GET /v1/care-managers` | Care managers and how many members each can call |
 | `GET /v1/care-managers/{key or name}/priority-list?limit=20&afterRank=0` | The ranked call list, with reasons and freshness |
+| `GET /v1/care-managers/{key or name}/today?asOf=2026-12-28` | Today's 20 for that care manager. `asOf` simulates a date and defaults to today in Virginia |
 | `GET /v1/members?careManager=ito-m&callable=true` | Search |
 | `POST /v1/members/search` `{"careManager", "lastName", "callable", "limit", "cursor"}` | Search that includes a name |
 | `POST /v1/members/lookup` `{"mbrId"}` | Look up by vendor ID |
@@ -60,11 +61,24 @@ Each rule is one file in [`src/domain/policies`](src/domain/policies), with its 
 - **Open gaps:** a claim for the same person and measure closes a gap if its service date is after the snapshot.
 - **Order:** risk tier, then number of open gaps, then longest since contact.
 
+## Today's 20
+
+[`today.ts`](src/domain/policies/today.ts) ranks the stored golden records on each request, so it needed no new ingest and no migration. `priority-list` keeps its own order.
+
+- **Under 30 days left:** `score = risk tier + weight x closable gaps`. The weight grows from 0 at 30 days to 2 on the last day. A COL-E gap counts as 1 because a kit can be used at home, and BCS-E as 0.5 because it needs an appointment.
+- **30 days or more, or after the year has closed:** the usual order.
+- **Wrong numbers** are listed under `verifyPhoneFirst` and take no slot.
+- **Reached in the last 7 days:** moved to the end, not removed.
+
+`DEADLINE_WEIGHTING=off` returns to the usual order without a new release. `MEASURE_YEAR_END` changes the deadline.
+
 ## Assumptions
 
 | Proceeded with | Because | Would confirm with |
 |---|---|---|
 | Event time is the snapshot date, then the last contact time | The export has no event-time field | Daniel |
+| Urgent means the gap can still be closed in time, by the values above | Leadership didn't define it | Leadership, through Daniel |
+| BCS-E gaps over age 74 rank last near the deadline | The vendor's rule looks wrong, see below | Orchard |
 | Risk tier 4 is the highest | The field dictionary doesn't say | Daniel |
 | A missing phone is never matched on; a shared one is flagged | Nobody knows how common they are | Daniel |
 | Someone missing from a newer export stays on the list, flagged | A missed gap costs more than an extra call | Daniel |
@@ -86,7 +100,7 @@ Each rule is one file in [`src/domain/policies`](src/domain/policies), with its 
 | Deceased, with open gaps | 3 | Excluded |
 | Phone shared by several rows | 33 numbers | Flagged, not used alone to match |
 | Last call reached a wrong number | 14 rows | Flagged to check the number first |
-| BCS-E gap for someone turning 75 or older this year | 18, 6 recorded as male | Flagged, not dropped |
+| BCS-E gap for someone turning 75 or older this year | 18, 6 recorded as male | Flagged, not dropped. All 18 members aged 76 or over have one, men included, while COL-E stops at 75, so the vendor's BCS-E rule seems to have no upper age limit |
 | Claims that aren't for either measure | 4 of 8 | Stored, close nothing |
 | 6 care managers, where the scenario says 22 | - | Noted |
 

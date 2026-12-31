@@ -49,6 +49,18 @@ It feeds the README's assumptions, data issues, cuts and AI-usage note.
 | B20 | A member can opt back in through a newer row for the same vendor ID | It is an explicit answer. Confirm with Nadia, as a stricter reading would never allow it | AI | proposed |
 | B21 | Refuse an export with no valid rows, or with 10 or more rejects making up over 20% | Otherwise a format change would publish old data as if it were new | AI, from code review | proposed |
 
+## Stage 3: today's 20
+
+| # | Decision | Why | Raised by | Status |
+|---|---|---|---|---|
+| C1 | 20 for each care manager | Asked, and Daniel ruled | Daniel | confirmed |
+| C2 | Rank stored golden records on each request, in a separate policy | No re-ingest or migration, and the existing order cannot change | AI | proposed |
+| C3 | Urgent means a gap that can still close in time: COL-E 1, BCS-E 0.5 | The same weight for everyone would not change the order. Leadership gave no rule | AI, Daniel left it to us | proposed |
+| C4 | Members reached in the last 7 days go to the end, not off the list | Daniel had no rule. This avoids nagging without missing a gap | AI | proposed |
+| C5 | Wrong numbers are listed apart and take no slot | Daniel does not want mornings spent on dead ends | Daniel's preference, AI's design | proposed |
+| C6 | BCS-E gaps over the age limit rank below every gap that counts, near the deadline | Checked in the source at Daniel's request: every member aged 76+ has one, men included | Daniel asked, AI checked | proposed |
+| C7 | The as-of date and year end can be set. After the year ends it is reported as closed, with no weighting | Leadership will demo with a simulated date | Daniel | confirmed |
+
 ### Call list check (B11)
 
 One million generated members on local Postgres 16, 22 care managers, reading the top 20:
