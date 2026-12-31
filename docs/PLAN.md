@@ -21,10 +21,11 @@
 
 | Table | Holds | Key point |
 |---|---|---|
-| `tenants` | name, API key hash | every other table carries `tenant_id` |
+| `tenants` | name, `published_run_id` | every other table carries the tenant |
+| `api_keys` | hash and role of each key | the key decides the tenant |
 | `ingest_runs` | status, counts, timings | feeds the admin view |
 | `raw_records` | untouched payloads | unique on tenant, source, kind, record key, snapshot date, content hash |
-| `rejects` | bad records with a reason | unique per payload, so replays do not add more |
+| `rejects` | bad records with a reason | unique per snapshot and payload, so replays do not add more; also used to hold the member |
 | `golden_members` | one row per person, open gaps, flags, exclusion reason | primary key `(tenant_id, golden_id)` |
 | `member_links` | `mbr_id` → golden ID | keeps golden IDs stable across runs |
 | `call_list_entries` | the ranked list per care manager, with reasons | primary key `(tenant_id, run_id, care_manager, rank)`; readers use the tenant's `published_run_id` |
@@ -54,11 +55,12 @@
 
 - [x] **1. Foundation.** `src/platform/`, `src/db/contract.prisma` with its first migration, `src/http/server.ts`, `Dockerfile`, CI workflow. `/healthz` needs no database; `/readyz` returns 503 without one. **Done when the deployed URL answers both.**
 - [x] **2. Ingest.** `src/ingest/`, `data/`. Tests: same files twice adds 0 rows; shuffled pages give the same result; a bad record is rejected and the rest load; a missing page fails the run and keeps the old data.
-- [x] **3. Merge.** `src/domain/merge.ts`, `policies/matching.ts`, `policies/survivorship.ts`. Tests: 115 rows → 112 people; Lola = Dolores; conflicting first names or sex go to review; opt-out and deceased survive a newer record without them; input order never changes the output.
+- [x] **3. Merge.** `src/domain/golden.ts`, `policies/matching.ts`, `policies/survivorship.ts`. Tests: 115 rows → 112 people; Lola = Dolores; conflicting first names or sex go to review; opt-out and deceased survive a newer record without them; input order never changes the output.
 - [x] **4. Gaps and priority.** `policies/gaps.ts`, `policies/contact.ts`, `policies/priority.ts`. Tests: 4 claims close gaps; FLU and AWV do not; a service date of 2026-12-22 does not; a claim under a linked ID does; excluded members never appear; ties sort the same way each time.
 - [x] **5. API.** `src/http/routes/`, `src/http/auth.ts`. Lookup, search, care-manager list, admin view. Tests: another tenant's key gets 404; no key gets 401; logs contain no name, phone or `mbr_id`.
 - [x] **6. README and final checks** on the deployed URL.
-- [ ] **Stretch, in order:** `/metrics`, reject replay, Kubernetes manifest.
+- [x] **Stretch.** `/metrics` and an example Kubernetes manifest. Rejected rows are stored with a reason; replaying them is not built.
+- [x] **Stage 3: today's 20.** `policies/today.ts`, `src/http/routes/today.ts`. Tests: the weight starts under 30 days; the existing list does not change; wrong numbers take no slot; a closed year has no weighting.
 
 ## Easy to miss
 

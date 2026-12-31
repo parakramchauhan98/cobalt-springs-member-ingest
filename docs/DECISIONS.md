@@ -2,8 +2,9 @@
 
 A running record of what we decided, who raised it and how it was checked.
 It feeds the README's assumptions, data issues, cuts and AI-usage note.
+B13 to B21 and C2 to C6 were built first and reviewed by the Engineer afterwards.
 
-**Who:** *Engineer* = repo owner. *AI* = Claude, used as an assistant. *Daniel* = ingestion lead (stage 1 chat).
+**Who:** *Engineer* = repo owner. *AI* = Claude, used as an assistant. *Daniel* = ingestion lead (stage 1 and 3 chats).
 **Status:** `confirmed` by Daniel or the brief · `accepted` by Engineer · `proposed` by AI, not yet accepted.
 
 ## Requirements from kickoff
@@ -39,26 +40,26 @@ It feeds the README's assumptions, data issues, cuts and AI-usage note.
 | B10 | One file per business policy, returning a reason | The Engineer asked for modular code and clear policies | Engineer | accepted |
 | B11 | Store the ranked call list as a table built by the overnight run, not a view. A run becomes visible only when it is published | No sorting or merging at 08:30; the last good list stays up if a run fails | Engineer (precompute), AI (table, publish step) | accepted |
 | B12 | Every index starts with `tenantId` and serves a named query | Fast reads without slowing ingest with unused indexes | Engineer | accepted |
-| B13 | A possible duplicate is held only if its counterpart is opted out or deceased; otherwise both stay callable, flagged | The plan held every pair, but that would drop real twins from the list and miss their gaps | AI | proposed |
-| B14 | A tie on event time is broken by the lowest vendor ID | Any fixed rule works, as long as arrival order cannot change it | AI | proposed |
-| B15 | Separate read and admin keys | The quality agent should not be able to load data | AI | proposed |
-| B16 | Hold a member whose newest row was refused, until a later valid row arrives | The refused row may be the one that says they opted out or died | AI, from security review | proposed |
-| B17 | Hold a member who once matched an opted-out or deceased record and no longer does | A changed phone number must not undo an opt-out | AI, from security review | proposed |
-| B18 | Accept one source only | The same vendor ID from two sources would be treated as one person | AI, from security review | proposed |
-| B19 | Keep every gap reported in the newest snapshot, whoever was called last | Refines B2 and B3: the field dictionary dates gaps by snapshot, and a missed gap costs more than a call | AI, from code review | proposed |
-| B20 | A member can opt back in through a newer row for the same vendor ID | It is an explicit answer. Confirm with Nadia, as a stricter reading would never allow it | AI | proposed |
-| B21 | Refuse an export with no valid rows, or with 10 or more rejects making up over 20% | Otherwise a format change would publish old data as if it were new | AI, from code review | proposed |
+| B13 | A possible duplicate is held only if its counterpart is opted out or deceased; otherwise both stay callable, flagged | The plan held every pair, but that would drop real twins from the list and miss their gaps | AI | accepted |
+| B14 | A tie on event time is broken by the lowest vendor ID | Any fixed rule works, as long as arrival order cannot change it | AI | accepted |
+| B15 | Separate read and admin keys | The quality agent should not be able to load data | AI | accepted |
+| B16 | Hold a member whose newest row was refused, until a later valid row arrives | The refused row may be the one that says they opted out or died | AI, from security review | accepted |
+| B17 | Hold a member who once matched an opted-out or deceased record and no longer does | A changed phone number must not undo an opt-out | AI, from security review | accepted |
+| B18 | Accept one source only | The same vendor ID from two sources would be treated as one person | AI, from security review | accepted |
+| B19 | Keep every gap reported in the newest snapshot, whoever was called last | Refines B2 and B3: the field dictionary dates gaps by snapshot, and a missed gap costs more than a call | AI, from code review | accepted |
+| B20 | A member can opt back in through a newer row for the same vendor ID | It is an explicit answer. Confirm with Nadia, as a stricter reading would never allow it | AI | accepted |
+| B21 | Refuse an export with no valid rows, or with 10 or more rejects making up over 20% | Otherwise a format change would publish old data as if it were new | AI, from code review | accepted |
 
 ## Stage 3: today's 20
 
 | # | Decision | Why | Raised by | Status |
 |---|---|---|---|---|
 | C1 | 20 for each care manager | Asked, and Daniel ruled | Daniel | confirmed |
-| C2 | Rank stored golden records on each request, in a separate policy | No re-ingest or migration, and the existing order cannot change | AI | proposed |
-| C3 | Urgent means a gap that can still close in time: COL-E 1, BCS-E 0.5 | The same weight for everyone would not change the order. Leadership gave no rule | AI, Daniel left it to us | proposed |
-| C4 | Members reached in the last 7 days go to the end, not off the list | Daniel had no rule. This avoids nagging without missing a gap | AI | proposed |
-| C5 | Wrong numbers are listed apart and take no slot | Daniel does not want mornings spent on dead ends | Daniel's preference, AI's design | proposed |
-| C6 | BCS-E gaps over the age limit rank below every gap that counts, near the deadline | Checked in the source at Daniel's request: every member aged 76+ has one, men included | Daniel asked, AI checked | proposed |
+| C2 | Rank stored golden records on each request, in a separate policy | No re-ingest or migration, and the existing order cannot change | AI | accepted |
+| C3 | Urgent means a gap that can still close in time: COL-E 1, BCS-E 0.5 | The same weight for everyone would not change the order. Leadership gave no rule | AI, Daniel left it to us | accepted |
+| C4 | Members reached in the last 7 days go to the end, not off the list | Daniel had no rule. This avoids nagging without missing a gap | AI | accepted |
+| C5 | Wrong numbers are listed apart and take no slot | Daniel does not want mornings spent on dead ends | Daniel's preference, AI's design | accepted |
+| C6 | BCS-E gaps over the age limit rank below every gap that counts, near the deadline | Checked in the source at Daniel's request: every member aged 76+ has one, men included | Daniel asked, AI checked | accepted |
 | C7 | The as-of date and year end can be set. After the year ends it is reported as closed, with no weighting | Leadership will demo with a simulated date | Daniel | confirmed |
 
 ### Call list check (B11)
@@ -106,6 +107,7 @@ Its starter schema assumes Postgres 18; ours must declare `+postgres16`. **Fallb
 | Stage 2 | Profiled the files, proposed B1-B8, drafted this log and the plan | Asked for findings first, and for this record | Profiling script |
 | Stage 2 | Wrote the service, tests and README; ran separate code and security reviews; fixed the findings | Accepted B1-B12, asked for both reviews, set up Railway and Neon | 165 tests; eight deliberate breakages, all caught; live checks |
 | Stage 2 | Compared hosts, tested Prisma 8, wrote STANDARDS.md | Chose Prisma, modular code and explicit policies; suggested Neon | Throwaway test project |
+| Stage 3 | Suggested questions, wrote the ranking rule, endpoint and tests, traced the BCS-E age pattern | Ran the chat with Daniel, asked for the live checks, reviewed the assumptions | 189 tests; live lists compared before and after the deploy |
 
 ## Overrides and AI mistakes caught
 
