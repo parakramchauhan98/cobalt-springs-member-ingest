@@ -23,6 +23,8 @@ const EnvSchema = z.object({
   TENANT_NAME: z.string().min(1).default('Cobalt Springs Accountable Care Network'),
   STALE_AFTER_HOURS: z.coerce.number().positive().default(26),
   STALE_SNAPSHOT_DAYS: z.coerce.number().positive().default(14),
+  DEADLINE_WEIGHTING: z.enum(['on', 'off']).default('on'),
+  MEASURE_YEAR_END: z.iso.date().optional(),
 });
 
 export type Config = z.infer<typeof EnvSchema>;

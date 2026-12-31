@@ -10,11 +10,12 @@ import { authenticate } from './auth.ts';
 import { registerErrorHandling } from './errors.ts';
 import { RequestMetrics } from './metrics.ts';
 import { adminPageRoute, adminRoutes, metricsRoute } from './routes/admin.ts';
-import { careManagerRoutes, type StaleLimits } from './routes/care-managers.ts';
+import { careManagerRoutes } from './routes/care-managers.ts';
 import { healthRoutes } from './routes/health.ts';
 import { memberRoutes } from './routes/members.ts';
+import { type TodayConfig, todayRoutes } from './routes/today.ts';
 
-export type ServerDeps = { db: Db; config: StaleLimits; logger: Logger };
+export type ServerDeps = { db: Db; config: TodayConfig; logger: Logger };
 
 /** For ordinary requests. Uploads set their own limit. */
 const BODY_LIMIT_BYTES = 64 * 1024;
@@ -72,6 +73,7 @@ export function buildServer({ db, config, logger }: ServerDeps): FastifyInstance
       api.addHook('onRequest', authenticate(db, 'bearer'));
       memberRoutes(api, db);
       careManagerRoutes(api, db, config);
+      todayRoutes(api, db, config);
     },
     { prefix: '/v1' },
   );

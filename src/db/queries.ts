@@ -86,6 +86,12 @@ export async function getPriorityList(
   return { items, nextAfterRank };
 }
 
+export async function getCallableMembers(db: Db, tenantId: string, careManagerKey: string) {
+  return db.orm.public.GoldenMember.where({ tenantId, careManagerKey })
+    .where((m) => m.exclusion.isNull())
+    .all();
+}
+
 export type RunSummary = {
   id: string;
   source: string;
