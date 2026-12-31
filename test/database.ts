@@ -18,3 +18,10 @@ export async function createTenant(db: Db) {
   await bootstrapTenant(db, tenant);
   return tenant;
 }
+
+export const TEST_CONFIG = {
+  STALE_AFTER_HOURS: 26,
+  STALE_SNAPSHOT_DAYS: 14,
+  DEADLINE_WEIGHTING: 'on',
+  MEASURE_YEAR_END: undefined,
+} as const;

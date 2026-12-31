@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Db } from '../src/db/client.ts';
 import { buildServer } from '../src/http/server.ts';
 import { createLogger } from '../src/platform/logger.ts';
-import { createTenant, createTestDb } from './database.ts';
+import { createTenant, createTestDb, TEST_CONFIG } from './database.ts';
 
 /**
  * Ways an opted-out or deceased member could reach a call list, or one bad
@@ -20,7 +20,7 @@ let tenant: Awaited<ReturnType<typeof createTenant>>;
 beforeAll(() => {
   app = buildServer({
     db,
-    config: { STALE_AFTER_HOURS: 26, STALE_SNAPSHOT_DAYS: 14 },
+    config: TEST_CONFIG,
     logger,
   });
 });

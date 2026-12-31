@@ -6,7 +6,7 @@ import { buildServer } from '../src/http/server.ts';
 import { BUNDLED_EXPORT, readExport } from '../src/ingest/files.ts';
 import { runIngest } from '../src/ingest/run.ts';
 import { createLogger } from '../src/platform/logger.ts';
-import { createTenant, createTestDb } from './database.ts';
+import { createTenant, createTestDb, TEST_CONFIG } from './database.ts';
 
 type Tenant = Awaited<ReturnType<typeof createTenant>>;
 const logLines: string[] = [];
@@ -21,7 +21,7 @@ let tenant: Tenant;
 let other: Tenant;
 
 beforeAll(async () => {
-  app = buildServer({ db, config: { STALE_AFTER_HOURS: 26, STALE_SNAPSHOT_DAYS: 14 }, logger });
+  app = buildServer({ db, config: TEST_CONFIG, logger });
   [tenant, other] = [await createTenant(db), await createTenant(db)];
   await runIngest({ db, logger }, tenant.id, orchard);
 });
@@ -344,7 +344,7 @@ describe('health', () => {
     const down = createDb('postgresql://nobody:nothing@127.0.0.1:1/none');
     const isolated = buildServer({
       db: down,
-      config: { STALE_AFTER_HOURS: 26, STALE_SNAPSHOT_DAYS: 14 },
+      config: TEST_CONFIG,
       logger,
     });
     expect((await isolated.inject('/healthz')).statusCode).toBe(200);
