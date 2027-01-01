@@ -338,6 +338,19 @@ describe('privacy', () => {
   });
 });
 
+describe('home page', () => {
+  it('opens without a key and shows no member data', async () => {
+    for (const method of ['GET', 'HEAD'] as const) {
+      expect((await app.inject({ method, url: '/' })).statusCode).toBe(200);
+    }
+    const { body } = await app.inject('/');
+    for (const row of rows) {
+      expect(body).not.toContain(row.mbr_id);
+      expect(body).not.toContain(row.phone);
+    }
+  });
+});
+
 describe('health', () => {
   it('is alive without a database, but not ready', async () => {
     const { createDb } = await import('../src/db/client.ts');

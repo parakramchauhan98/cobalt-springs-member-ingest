@@ -11,8 +11,8 @@ import { registerErrorHandling } from './errors.ts';
 import { RequestMetrics } from './metrics.ts';
 import { adminPageRoute, adminRoutes, metricsRoute } from './routes/admin.ts';
 import { careManagerRoutes } from './routes/care-managers.ts';
-import { healthRoutes } from './routes/health.ts';
 import { memberRoutes } from './routes/members.ts';
+import { publicRoutes } from './routes/public.ts';
 import { type TodayConfig, todayRoutes } from './routes/today.ts';
 
 export type ServerDeps = { db: Db; config: TodayConfig; logger: Logger };
@@ -66,7 +66,7 @@ export function buildServer({ db, config, logger }: ServerDeps): FastifyInstance
   });
 
   registerErrorHandling(app);
-  healthRoutes(app, db);
+  publicRoutes(app, db);
 
   app.register(
     async (api) => {

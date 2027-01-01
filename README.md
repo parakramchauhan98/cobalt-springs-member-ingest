@@ -2,7 +2,7 @@
 
 Loads paged member exports and a claims file, merges duplicate records into one golden record per person, and serves each care manager a ranked call list.
 
-**Live URL:** https://cobalt-springs-member-ingest-production.up.railway.app (`/readyz` is open; other routes need a key)
+**Live URL:** https://cobalt-springs-member-ingest-production.up.railway.app (the home page and `/readyz` are open; routes with member data need a key)
 
 From the supplied files: **115 rows → 112 people → 94 callable** (12 opted out, 3 deceased, 3 with every gap closed by a claim).
 
@@ -47,6 +47,7 @@ Send `Authorization: Bearer <key>`. The key decides the tenant. Admin routes nee
 | `GET /v1/admin/status`, `GET /v1/admin/merge-reviews` | Runs, counts, rejects, possible duplicates |
 | `GET /admin` | Status page. In a browser, enter the admin key as the password |
 | `GET /metrics` | Request and ingest metrics for Prometheus. Needs the admin key |
+| `GET /` | Public page listing the routes. Holds no member data |
 | `GET /healthz`, `GET /readyz` | Process is up; database is ready. No key needed |
 
 Vendor IDs and names are accepted only in request bodies, because URLs end up in logs and browser history.

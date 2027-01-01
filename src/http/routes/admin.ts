@@ -14,6 +14,7 @@ import { runIngest } from '../../ingest/run.ts';
 import { renderAdminPage } from '../admin-page.ts';
 import { callerOf } from '../auth.ts';
 import { HttpError, parseInput } from '../errors.ts';
+import { STATIC_PAGE_POLICY } from '../home-page.ts';
 import { type RequestMetrics, renderIngestMetrics } from '../metrics.ts';
 import { presentRun } from '../present.ts';
 
@@ -95,10 +96,7 @@ export function adminPageRoute(app: FastifyInstance, db: Db): void {
     const status = await loadStatus(db, callerOf(request).tenantId);
     return reply
       .type('text/html; charset=utf-8')
-      .header(
-        'content-security-policy',
-        "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
-      )
+      .header('content-security-policy', STATIC_PAGE_POLICY)
       .send(renderAdminPage(status));
   });
 }
